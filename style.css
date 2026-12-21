@@ -6,7 +6,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--body, 
 button { font: inherit; color: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
 
 /* ---------- Hintergrund ---------- */
-#bg { position: fixed; inset: 0; background: var(--bg); overflow: hidden; }
+#bg { position: fixed; top: 0; left: 0; right: 0; height: var(--full, 100%); background: var(--bg); overflow: hidden; }
 #decor { position: absolute; inset: -200px; background-image: var(--decor, none); background-size: var(--tile, 64px) var(--tile, 64px); }
 #decor.drift { animation: drift var(--drift, 30s) linear infinite; }
 #decor.fall { animation: fall 2.4s linear infinite; }
@@ -28,7 +28,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 @keyframes twinkle { 0%, 100% { opacity: 0; } 50% { opacity: .9; } }
 
 /* ---------- Grundgerüst ---------- */
-#app { position: fixed; inset: 0; display: flex; flex-direction: column;
+#app { position: fixed; top: 0; left: 0; right: 0; height: var(--full, 100%); display: flex; flex-direction: column;
   padding: max(env(safe-area-inset-top), 10px) 10px max(env(safe-area-inset-bottom), 10px); }
 #top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 4px 4px; }
 #brandWrap { display: flex; align-items: center; min-width: 0; flex: 1; overflow: hidden; }
@@ -109,7 +109,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #leverLabel { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 12px; font-weight: 600; color: var(--ui); text-shadow: 0 1px 3px #000; }
 
 /* ---------- Gewinn-Show ---------- */
-#party { position: fixed; inset: 0; z-index: 100; display: none; overflow: hidden; }
+#party { position: fixed; top: 0; left: 0; right: 0; height: var(--full, 100%); z-index: 100; display: none; overflow: hidden; }
 #backdrop { position: absolute; inset: 0; background: #14090A; opacity: 0; }
 #rays { position: absolute; left: 50%; top: 50%; width: 1700px; height: 1700px; margin: -850px 0 0 -850px; border-radius: 50%; opacity: 0;
   background: repeating-conic-gradient(var(--ray1) 0 11.25deg, transparent 11.25deg 22.5deg);
@@ -134,7 +134,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 #achToast .th { font-size: 13px; font-weight: 600; color: var(--accent); margin-top: 3px; }
 
 /* ---------- Fenster ---------- */
-.sheet { position: fixed; inset: 0; z-index: 110; display: none; background: rgba(0,0,0,.6); }
+.sheet { position: fixed; top: 0; left: 0; right: 0; height: var(--full, 100%); z-index: 110; display: none; background: rgba(0,0,0,.6); }
 .sheet.open { display: block; animation: fadeIn .18s ease-out; }
 @keyframes fadeIn { from { opacity: 0; } }
 .sheet .card { position: absolute; left: 0; right: 0; bottom: 0; top: max(env(safe-area-inset-top), 14px); background: #1B1C21; border-radius: 22px 22px 0 0;
