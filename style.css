@@ -29,7 +29,7 @@ button { font: inherit; color: inherit; border: 0; background: none; padding: 0;
 
 /* ---------- Grundgerüst ---------- */
 #app { position: fixed; top: 0; left: 0; right: 0; height: var(--full, 100%); display: flex; flex-direction: column;
-  padding: max(env(safe-area-inset-top), 10px) 10px max(env(safe-area-inset-bottom), 10px); }
+  padding: max(env(safe-area-inset-top), 10px) 10px var(--padb, max(env(safe-area-inset-bottom), 10px)); }
 #top { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 4px 4px; }
 #brandWrap { display: flex; align-items: center; min-width: 0; flex: 1; overflow: hidden; }
 #dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); margin-right: 8px; flex: none; }
@@ -280,3 +280,8 @@ svg.coin-ic { width: 19px; height: 19px; flex: none; display: block; }
 .ro-ovsub { font-size: 13px; color: #D6EEDD; margin-top: 4px; text-align: center; padding: 0 14px; }
 .ro-helpbox > div { background: #1B1C21; border-radius: 16px; padding: 16px 18px; margin: 14px; font-size: 13.5px; line-height: 1.45; color: #D8DAE0; border: 1px solid rgba(255,255,255,.15); }
 .ro-helpbox b { font-size: 17px; color: #fff; } .ro-helpbox p { margin: 8px 0; } .ro-helpbox span { color: #9A9CA6; font-size: 12px; }
+/* Unten weich in die Grundfarbe auslaufen: so schließt der Streifen, den iOS nicht bemalen lässt, nahtlos an */
+html, body { background-color: var(--body, #1F2024); }
+#bg::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 90px; pointer-events: none; z-index: 1;
+  background: linear-gradient(to bottom, transparent, var(--body, #1F2024)); }
+html.short #bg::after { height: 130px; }
