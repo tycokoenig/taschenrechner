@@ -285,6 +285,7 @@ const Casino = (() => {
     felt.appendChild(helpBox);
     // Kessel (Großansicht beim Drehen)
     R.ov = el('div', 'ro-ov ro-wheelov'); felt.appendChild(R.ov);
+    Object.assign(R.ov.style, { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 20, display: 'none', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' });
     const RR = 112, half = Math.PI / 37; let segs = '';
     for (let i = 0; i < 37; i++) {
       const a = i * 2 * Math.PI / 37;
@@ -316,7 +317,7 @@ const Casino = (() => {
     const cell = (key, text, x, y, w, h, bg, vert) => {
       const c = el('div', 'ro-cell' + (vert ? ' v' : ''), text);
       Object.assign(c.style, { left: x + 1 + 'px', top: y + 1 + 'px', width: w - 2 + 'px', height: h - 2 + 'px', background: bg });
-      c.onclick = () => put(key, c); board.appendChild(c); cells[key] = { el: c, x: x + w / 2, y: y + h / 2, w };
+      tap(c, () => put(key, c)); board.appendChild(c); cells[key] = { el: c, x: x + w / 2, y: y + h / 2, w };
     };
     cell('n0', '0', GX, 0, 3 * CW, GY - 2, roBrush(0));
     for (let n = 1; n <= 36; n++) cell('n' + n, n, GX + (n - 1) % 3 * CW, GY + Math.floor((n - 1) / 3) * RH, CW, RH, roBrush(n));
@@ -329,7 +330,7 @@ const Casino = (() => {
     const spot = (ns, name, x, y) => {
       const key = 'g' + ns.join('-'), s = el('div', 'ro-spot', '<i></i>');
       s.style.left = x + 'px'; s.style.top = y + 'px';
-      s.onclick = () => { flash(ns, s); put(key, s); };
+      tap(s, () => { flash(ns, s); put(key, s); });
       board.appendChild(s); spots[key] = { el: s, x, y, name, ns };
     };
     for (let n = 1; n <= 36; n++) {
@@ -348,6 +349,8 @@ const Casino = (() => {
     R.chipLayer = el('div'); board.appendChild(R.chipLayer);
     if (roLit) light(roLit);
   }
+  // sofort beim Berühren auslösen; jede Berührung zählt genau einmal
+  function tap(elm, f) { elm.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); e.stopPropagation(); Sfx.unlock(); f(); }); }
   let wheelHideT = 0;
   function showWheel() { clearTimeout(wheelHideT); R.ov.style.display = 'flex'; R.ov.style.opacity = 1; R.ovMsg.textContent = 'Nichts geht mehr!'; R.ovMsg.style.color = '#F3E9C6'; R.ovSub.textContent = ''; }
   function hideWheel() { clearTimeout(wheelHideT); if (!R.ov) return; R.ov.style.opacity = 0; wheelHideT = setTimeout(() => { if (R.ov) R.ov.style.display = 'none'; }, 250); }  function flash(ns, s) {
