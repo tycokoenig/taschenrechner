@@ -1,6 +1,6 @@
 // Offline-Speicher: alle Dateien der App liegen danach auf dem iPhone
-const VERSION = 'rechner-v6';
-const FILES = ['./', 'index.html', 'style.css?v=6', 'app.js?v=6', 'casino.js?v=6', 'skins.js?v=6', 'sound.js?v=6', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const VERSION = 'rechner-v7';
+const FILES = ['./', 'index.html', 'style.css?v=7', 'app.js?v=7', 'casino.js?v=7', 'skins.js?v=7', 'sound.js?v=7', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 // Erst beim Server nachfragen (immer frisch, auch wenn der Browser eine Kopie hat), ohne Netz aus dem Speicher
