@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rechner">
+<meta name="theme-color" content="#1F2024">
+<meta name="format-detection" content="telephone=no">
+<title>Taschenrechner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="bg"><div id="decor"></div><div id="bgfx"></div></div>
+
+<div id="app">
+  <header id="top">
+    <div id="brandWrap"><span id="dot"></span><span id="brand">Rechner</span></div>
+    <button id="coinPill" aria-label="Münzen"><span class="coin"></span><span id="coinText">0</span></button>
+  </header>
+  <nav id="tools">
+    <button data-act="wheel" aria-label="Glücksrad"><span class="badge" id="wheelBadge"></span></button>
+    <button data-act="casino" aria-label="Casino"></button>
+    <button data-act="shop" aria-label="Kugel-Shop"></button>
+    <button data-act="ach" aria-label="Erfolge und Themes"></button>
+    <button data-act="stats" aria-label="Statistik"></button>
+    <button data-act="hist" aria-label="Verlauf"></button>
+    <button data-act="sound" aria-label="Ton"></button>
+  </nav>
+
+  <div id="cabGlow"></div>
+  <main id="cabinet">
+    <div id="marquee">
+      <div class="bulbs" id="bulbsTop"></div>
+      <div id="screen">
+        <div id="flags"></div>
+        <div id="jack">JACKPOT!</div>
+        <div id="toast">Kopiert</div>
+        <div id="expr"></div>
+        <div id="fitWrap"><div id="fit"><span id="val">0</span><div id="reels"></div></div><div id="shade"></div></div>
+      </div>
+      <div class="bulbs" id="bulbsBot"></div>
+    </div>
+    <div id="bodyRow">
+      <div id="keys"></div>
+      <div id="lever">
+        <div id="track"></div><div id="plate"><i></i><i></i></div><div id="rod"></div><div id="hub"><i></i></div>
+        <div id="knob"></div>
+        <div id="leverLabel">ziehen</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="party">
+  <div id="backdrop"></div>
+  <div id="rays"></div>
+  <canvas id="fx"></canvas>
+  <div id="partyCenter"><div id="ptitle"></div><div id="pnum"></div><div id="psub"></div></div>
+  <div id="flash"></div>
+</div>
+
+<div id="achToast"><div class="ic">✓</div><div><div class="hd">Erfolg freigeschaltet</div><div class="tt"></div><div class="ds"></div><div class="th"></div></div></div>
+
+<!-- Fenster (Blätter, die von unten kommen) -->
+<div class="sheet" id="sheet"><div class="card"><div class="head"><h2></h2><span class="info"></span><button class="close" aria-label="Schließen">✕</button></div><div class="body"></div></div><canvas id="sheetFx"></canvas></div>
+
+<script src="sound.js"></script>
+<script src="skins.js"></script>
+<script src="app.js"></script>
+<script src="casino.js"></script>
+<script>
+if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
