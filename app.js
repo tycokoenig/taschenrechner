@@ -163,6 +163,8 @@ const ICO = {
   soundOn: ['F:M2.5,7.5 L6,7.5 L10.5,3.5 L10.5,16.5 L6,12.5 L2.5,12.5 Z', 'S:M13.2,7.2 Q15,10 13.2,12.8', 'S:M15.6,5 Q19,10 15.6,15'],
   soundOff: ['F:M2.5,7.5 L6,7.5 L10.5,3.5 L10.5,16.5 L6,12.5 L2.5,12.5 Z', 'S:M13.5,7.5 L18,12.5 M18,7.5 L13.5,12.5'],
 };
+const COIN_SVG = '<svg class="coin-ic" viewBox="0 0 20 20"><defs><radialGradient id="cgr" cx=".38" cy=".33" r=".75"><stop offset="0" stop-color="#FFF6C8"/><stop offset=".55" stop-color="#FFC93D"/><stop offset="1" stop-color="#B8741A"/></radialGradient></defs><circle cx="10" cy="10" r="9.2" fill="url(#cgr)" stroke="#9A5E12" stroke-width="1.3"/><circle cx="10" cy="10" r="5.6" fill="none" stroke="#C8961E" stroke-width="1.2"/></svg>';
+document.querySelector('#coinPill .coin').outerHTML = COIN_SVG;
 const icon = parts => `<svg viewBox="0 0 20 20">${parts.map(p => p[0] === 'F' ? `<path d="${p.slice(2)}" fill="currentColor"/>` : `<path d="${p.slice(2)}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`).join('')}</svg>`;
 function drawTools() {
   for (const b of document.querySelectorAll('#tools button')) {
@@ -182,8 +184,7 @@ let acBtn;
   for (const r of rows) for (const it of r) {
     const [k, label, kind] = it.split(':');
     const b = el('button', 'k ' + (kind === 'wide' ? 'wide' : kind || ''), label);
-    b.addEventListener('pointerdown', () => { Sfx.unlock(); });
-    b.addEventListener('click', () => press(k));
+    b.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); Sfx.unlock(); press(k); b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 90); });
     g.appendChild(b); btn[k] = b; if (k === 'ac') acBtn = b;
   }
 })();
@@ -807,7 +808,7 @@ function refreshShop(grid) {
     const b = el('button', 'btn' + (eq ? ' eqd' : own ? '' : afford ? ' gold' : ''));
     if (eq) b.textContent = '✓ Ausgerüstet';
     else if (own) b.textContent = 'Ausrüsten';
-    else { b.innerHTML = `<span class="coin"></span> ${N(sk.price)} kaufen`; if (!afford) b.style.color = '#9A9CA6'; }
+    else { b.innerHTML = COIN_SVG + ` ${N(sk.price)} kaufen`; if (!afford) b.style.color = '#9A9CA6'; }
     b.onclick = () => buyOrEquip(sk, card);
     card.appendChild(b); grid.appendChild(card);
   }
@@ -1030,7 +1031,7 @@ document.addEventListener('keydown', e => {
   if (!m) return; e.preventDefault();
   if (m === '=') pullLever(); else press(m);
 });
-let lastTouch = 0; document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastTouch < 350) e.preventDefault(); lastTouch = n; }, { passive: false });  // kein Doppeltipp-Zoom
+document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });   // kein Zoom bei Doppeltipp (touch-action: manipulation erledigt den Rest)
 
 // Gemeinsames für das Casino
 const App = { S, save, stat, inc, addStat, give, N, anim, openSheet, closeSheet, sheetInfo: t => sheetInfo.textContent = t, sheetBurst, updateCoins, queueToast,
