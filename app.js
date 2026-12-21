@@ -859,7 +859,7 @@ function openAch() {
 // Statistik
 function openStats() {
   openSheet('stats', 'Statistik', body => {
-    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 4';
+    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 5';
     const tiles = el('div', 'tiles'); body.appendChild(tiles);
     const tile = (v, l) => tiles.appendChild(el('div', 'tile', `<b>${v}</b><small>${l}</small>`));
     const calcs = stat('calcs'), wins = WIN_KINDS.reduce((s, k) => s + stat('k_' + k), 0), sp = stat('spint') / 10;
@@ -1036,6 +1036,19 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 // Gemeinsames für das Casino
 const App = { S, save, stat, inc, addStat, give, N, anim, openSheet, closeSheet, sheetInfo: t => sheetInfo.textContent = t, sheetBurst, updateCoins, queueToast,
   stake(n) { S.coins -= n; addStat('cas_bet', n); }, payout(n) { give(n); addStat('cas_win', n); } };
+
+// ---------- Volle Höhe auf dem iPhone ----------
+// iOS meldet in Web-Apps vom Home-Bildschirm eine zu kleine Höhe (ohne die Statusleiste), dadurch blieb unten ein schwarzer Streifen.
+// Im Hochformat nehmen wir deshalb die echte Bildschirmhöhe.
+function fixHeight() {
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const portrait = innerHeight >= innerWidth;
+  const h = standalone && portrait ? Math.max(innerHeight, screen.height) : innerHeight;
+  document.documentElement.style.setProperty('--full', h + 'px');
+}
+fixHeight();
+addEventListener('resize', () => { fixHeight(); updateLever(); fitDisplay(); });
+addEventListener('orientationchange', () => setTimeout(fixHeight, 300));
 
 // ---------- Start ----------
 Sfx.on = S.sound;
