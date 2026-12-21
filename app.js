@@ -859,7 +859,7 @@ function openAch() {
 // Statistik
 function openStats() {
   openSheet('stats', 'Statistik', body => {
-    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 6';
+    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 7';
     const tiles = el('div', 'tiles'); body.appendChild(tiles);
     const tile = (v, l) => tiles.appendChild(el('div', 'tile', `<b>${v}</b><small>${l}</small>`));
     const calcs = stat('calcs'), wins = WIN_KINDS.reduce((s, k) => s + stat('k_' + k), 0), sp = stat('spint') / 10;
@@ -1048,6 +1048,9 @@ function fixHeight() {
   document.documentElement.style.setProperty('--full', innerHeight + 'px');
   document.documentElement.style.setProperty('--padb', short ? '8px' : 'max(env(safe-area-inset-bottom), 10px)');
   document.documentElement.classList.toggle('short', short);
+  // iOS legt oben unter die Uhrzeit einen Weichzeichner: die Kopfzeile kommt darunter, damit Schild und Münzen scharf bleiben
+  if (standalone) document.documentElement.style.setProperty('--padt', 'calc(env(safe-area-inset-top) + 26px)');
+  else document.documentElement.style.removeProperty('--padt');
 }
 fixHeight();
 addEventListener('resize', () => { fixHeight(); updateLever(); fitDisplay(); });
