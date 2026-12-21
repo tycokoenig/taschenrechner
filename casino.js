@@ -317,6 +317,7 @@ const Casino = (() => {
     const cell = (key, text, x, y, w, h, bg, vert) => {
       const c = el('div', 'ro-cell' + (vert ? ' v' : ''), text);
       Object.assign(c.style, { left: x + 1 + 'px', top: y + 1 + 'px', width: w - 2 + 'px', height: h - 2 + 'px', background: bg });
+      if (vert) c.style.fontSize = Math.min(12.5, (h - 8) / (String(text).length * 0.62)).toFixed(1) + 'px';   // hochkant: Schrift passt immer ins Feld
       tap(c, () => put(key, c)); board.appendChild(c); cells[key] = { el: c, x: x + w / 2, y: y + h / 2, w };
     };
     cell('n0', '0', GX, 0, 3 * CW, GY - 2, roBrush(0));
