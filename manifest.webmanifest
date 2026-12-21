@@ -1,0 +1,17 @@
+{
+  "name": "Taschenrechner Casino",
+  "short_name": "Rechner",
+  "description": "Taschenrechner mit Spielautomaten-Hebel, Jackpots, Glücksrad, Shop und Casino.",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1F2024",
+  "theme_color": "#1F2024",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
