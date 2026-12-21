@@ -859,7 +859,7 @@ function openAch() {
 // Statistik
 function openStats() {
   openSheet('stats', 'Statistik', body => {
-    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 5';
+    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 6';
     const tiles = el('div', 'tiles'); body.appendChild(tiles);
     const tile = (v, l) => tiles.appendChild(el('div', 'tile', `<b>${v}</b><small>${l}</small>`));
     const calcs = stat('calcs'), wins = WIN_KINDS.reduce((s, k) => s + stat('k_' + k), 0), sp = stat('spint') / 10;
@@ -1037,19 +1037,21 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 const App = { S, save, stat, inc, addStat, give, N, anim, openSheet, closeSheet, sheetInfo: t => sheetInfo.textContent = t, sheetBurst, updateCoins, queueToast,
   stake(n) { S.coins -= n; addStat('cas_bet', n); }, payout(n) { give(n); addStat('cas_win', n); } };
 
-// ---------- Volle Höhe auf dem iPhone ----------
-// iOS meldet in Web-Apps vom Home-Bildschirm eine zu kleine Höhe (ohne die Statusleiste), dadurch blieb unten ein schwarzer Streifen.
-// Im Hochformat nehmen wir deshalb die echte Bildschirmhöhe.
+// ---------- Unterer Rand auf dem iPhone ----------
+// iOS lässt Web-Apps vom Home-Bildschirm unten einen Streifen nicht bemalen (dort erscheint nur die Grundfarbe der Seite).
+// Wenn die App kürzer ist als der Bildschirm, liegt sie schon über dem Wisch-Strich: dann reicht ein kleiner Abstand unten,
+// und der Hintergrund läuft unten in die Grundfarbe aus, damit der Streifen nahtlos anschließt.
 function fixHeight() {
   const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
   const portrait = innerHeight >= innerWidth;
-  const h = standalone && portrait ? Math.max(innerHeight, screen.height) : innerHeight;
-  document.documentElement.style.setProperty('--full', h + 'px');
+  const short = standalone && portrait && screen.height - innerHeight > 20;
+  document.documentElement.style.setProperty('--full', innerHeight + 'px');
+  document.documentElement.style.setProperty('--padb', short ? '8px' : 'max(env(safe-area-inset-bottom), 10px)');
+  document.documentElement.classList.toggle('short', short);
 }
 fixHeight();
 addEventListener('resize', () => { fixHeight(); updateLever(); fitDisplay(); });
 addEventListener('orientationchange', () => setTimeout(fixHeight, 300));
-
 // ---------- Start ----------
 Sfx.on = S.sound;
 drawTools();
