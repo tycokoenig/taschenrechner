@@ -25,8 +25,8 @@ const Casino = (() => {
       const tabs = el('div', 'tabs'), tb = el('button', 'btn', '♠ Blackjack'), tr = el('button', 'btn', '● Roulette');
       tabs.append(tb, tr); body.appendChild(tabs);
       const page = el('div'); body.appendChild(page);
-      body.appendChild(Object.assign(el('p', 'note', 'Nur Spielmünzen, kein echtes Geld.'), { style: 'text-align:center' }));
-      const show = ro => { onRo = ro; tb.classList.toggle('on', !ro); tr.classList.toggle('on', ro); page.innerHTML = ''; (ro ? buildRoulette : buildBlackjack)(page); ui(); };
+      const note = Object.assign(el('p', 'note', 'Nur Spielmünzen, kein echtes Geld.'), { style: 'text-align:center' }); body.appendChild(note);
+      const show = ro => { onRo = ro; note.style.display = ro ? 'none' : ''; tb.classList.toggle('on', !ro); tr.classList.toggle('on', ro); page.innerHTML = ''; (ro ? buildRoulette : buildBlackjack)(page); ui(); };
       tb.onclick = () => { if (!busy()) show(false); };
       tr.onclick = () => { if (!busy()) show(true); };
       show(onRo);
@@ -251,48 +251,67 @@ const Casino = (() => {
   const R = {};
   const cells = {}, spots = {};
 
+  // Roulette fürs Hochformat: oben Ansage, in der Mitte das ganze Setzfeld (ohne Scrollen), unten Chips und Knöpfe.
+  // Der Kessel erscheint groß über dem Feld, sobald gedreht wird.
   function buildRoulette(page) {
-    const felt = el('div', 'felt'); page.appendChild(felt);
-    // Kessel
-    const top = el('div', 'ro-top'); felt.appendChild(top);
-    const wheel = el('div', 'ro-wheel'); top.appendChild(wheel);
+    const body = page.parentElement, br = body.getBoundingClientRect();
+    const avail = br.bottom - page.getBoundingClientRect().top - parseFloat(getComputedStyle(body).paddingBottom) - 4;
+    const felt = el('div', 'felt ro-felt'); felt.style.height = Math.max(520, avail) + 'px'; page.appendChild(felt);
+    // Ansage
+    const info = el('div', 'ro-bar'); felt.appendChild(info);
+    R.num = el('div', 'ro-num', roHist.length ? roHist[0] : '?'); if (roHist.length) R.num.style.background = roBrush(roHist[0]);
+    const txt = el('div', 'ro-txt'); R.msg = el('div', 'ro-msg', 'Platziere deine Chips!'); R.sub = el('div', 'ro-sub', 'Tipp auf Felder, Linien oder Kreuzungen'); txt.append(R.msg, R.sub);
+    R.hist = el('div', 'ro-hist');
+    const help = el('button', 'ro-help-btn', '?');
+    info.append(R.num, txt, R.hist, help);
+    // Setzfeld
+    const wrap = el('div', 'ro-wrap'); felt.appendChild(wrap);
+    // Chips und Knöpfe
+    R.chips = chipRow(roChip, (v, b, row) => { roChip = v; Sfx.play('chip'); for (const x of row.children) x.classList.toggle('on', x === b); }, 40);
+    R.chips.classList.add('ro-chips'); felt.appendChild(R.chips);
+    const row = el('div', 'btnrow ro-btns'); felt.appendChild(row);
+    const btn = (t, gold, f) => { const b = el('button', 'btn ' + (gold ? 'gold' : 'felt-btn'), t); b.onclick = f; row.appendChild(b); return b; };
+    R.mode = btn('✕', false, () => { removeMode = !removeMode; R.mode.classList.toggle('on', removeMode); rsay(removeMode ? 'Entfernen an' : 'Platziere deine Chips!', removeMode ? 'Tipp auf einen Chip, um ihn wegzunehmen.' : '', removeMode ? '#FF9C9C' : '#F3E9C6'); });
+    R.mode.classList.add('ro-mode'); R.mode.classList.toggle('on', removeMode); R.mode.setAttribute('aria-label', 'Chips entfernen');
+    R.clear = btn('Löschen', false, () => { if (!roSpinning) { roBets = {}; ui(); } });
+    R.again = btn('Nochmal', false, again);
+    R.spin = btn('DREHEN', true, () => spinTo(Math.floor(Math.random() * 37))); R.spin.style.flex = '1.6';
+    // Hilfe
+    const helpBox = el('div', 'ro-ov ro-helpbox', `<div><b>So setzt du</b><p>Tipp auf ein Feld für einen Chip. Die kleinen Punkte auf Linien und Kreuzungen sind Wetten auf mehrere Zahlen:</p>
+      <p>Linie zwischen 2 Zahlen: 17:1<br>Kreuzung von 4 Zahlen (Ecke): 8:1<br>Linker Rand neben einer Reihe: 3 Zahlen 11:1<br>Linker Rand zwischen zwei Reihen: 6 Zahlen 5:1<br>Punkte an der 0: 0 mit 1, 2 oder 3 (17:1), Trio (11:1), die ersten Vier (8:1)</p>
+      <p>Zahl 35:1 · Dutzend und Kolonne 2:1 · Rot/Schwarz, Gerade/Ungerade, 1–18/19–36: 1:1. Die 0 schlägt alle Außenfelder.</p>
+      <p>✕ unten links: Chips antippen, um sie wegzunehmen.</p><span>Tippen zum Schließen</span></div>`);
+    helpBox.onclick = () => helpBox.style.display = 'none'; help.onclick = () => helpBox.style.display = 'flex';
+    felt.appendChild(helpBox);
+    // Kessel (Großansicht beim Drehen)
+    R.ov = el('div', 'ro-ov ro-wheelov'); felt.appendChild(R.ov);
     const RR = 112, half = Math.PI / 37; let segs = '';
     for (let i = 0; i < 37; i++) {
       const a = i * 2 * Math.PI / 37;
       segs += `<path d="M${RR},${RR} L${RR + RR * Math.sin(a - half)},${RR - RR * Math.cos(a - half)} A${RR},${RR} 0 0 1 ${RR + RR * Math.sin(a + half)},${RR - RR * Math.cos(a + half)} Z" fill="${roBrush(ORDER[i])}" stroke="#C8A04A" stroke-width=".8"/>`
         + `<text transform="rotate(${i * 360 / 37} ${RR} ${RR})" x="${RR}" y="10" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="-apple-system,Arial">${ORDER[i]}</text>`;
     }
-    wheel.innerHTML = `<svg viewBox="-14 -14 252 252"><defs>
+    R.ov.innerHTML = `<div class="ro-wheel"><svg viewBox="-14 -14 252 252"><defs>
       <linearGradient id="rwood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A5428"/><stop offset=".25" stop-color="#B97A3E"/><stop offset=".5" stop-color="#6A3A17"/><stop offset=".75" stop-color="#A86B35"/><stop offset="1" stop-color="#4E2A10"/></linearGradient>
       <linearGradient id="rgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6C4"/><stop offset=".25" stop-color="#E9C55B"/><stop offset=".5" stop-color="#B8861B"/><stop offset=".75" stop-color="#F6DC8A"/><stop offset="1" stop-color="#8C6412"/></linearGradient>
       <radialGradient id="rcone" cx=".42" cy=".38" r=".68" fx=".35" fy=".3"><stop offset="0" stop-color="#A8713C"/><stop offset=".55" stop-color="#6A3A17"/><stop offset="1" stop-color="#2E1808"/></radialGradient>
       <radialGradient id="rball" cx=".42" cy=".38" r=".68" fx=".35" fy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#F0F0F4"/><stop offset="1" stop-color="#8A8C96"/></radialGradient></defs>
       <circle cx="${RR}" cy="${RR}" r="126" fill="url(#rwood)" stroke="#2E1808" stroke-width="2"/><circle cx="${RR}" cy="${RR}" r="${RR + 3}" fill="url(#rgold)"/>
       <g id="roDisc">${segs}<circle cx="${RR}" cy="${RR}" r="66" fill="url(#rcone)" stroke="#E9C55B" stroke-width="2"/><path d="M112,66 L112,158 M66,112 L158,112" stroke="url(#rgold)" stroke-width="5" stroke-linecap="round"/><circle cx="${RR}" cy="${RR}" r="17" fill="url(#rgold)" stroke="#8C6412" stroke-width="1.5"/></g>
-      <circle id="roBall" r="6" fill="url(#rball)" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))"/></svg>`;
-    R.disc = wheel.querySelector('#roDisc'); R.ball = wheel.querySelector('#roBall');
+      <circle id="roBall" r="6" fill="url(#rball)" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))"/></svg></div><div class="ro-ovmsg"></div><div class="ro-ovsub"></div>`;
+    R.disc = R.ov.querySelector('#roDisc'); R.ball = R.ov.querySelector('#roBall'); R.ovMsg = R.ov.querySelector('.ro-ovmsg'); R.ovSub = R.ov.querySelector('.ro-ovsub');
     R.disc.setAttribute('transform', `rotate(${roWheelA} ${RR} ${RR})`); placeBall(88);
-    const info = el('div', 'ro-info'); top.appendChild(info);
-    R.num = el('div', 'ro-num', '?'); R.msg = el('div', 'ro-msg', 'Platziere deine Chips!'); R.sub = el('div', 'ro-sub'); R.hist = el('div', 'ro-hist');
-    info.append(R.num, R.msg, R.sub, R.hist);
-    // Chips und Knöpfe
-    R.chips = chipRow(roChip, (v, b, row) => { roChip = v; Sfx.play('chip'); for (const x of row.children) x.classList.toggle('on', x === b); }, 44);
-    R.chips.style.margin = '10px 0 8px'; felt.appendChild(R.chips);
-    const row = el('div', 'btnrow'); felt.appendChild(row);
-    const btn = (t, gold, f) => { const b = el('button', 'btn ' + (gold ? 'gold' : 'felt-btn'), t); b.onclick = f; row.appendChild(b); return b; };
-    R.clear = btn('Löschen', false, () => { if (!roSpinning) { roBets = {}; ui(); } });
-    R.again = btn('Wiederholen', false, again);
-    R.spin = btn('DREHEN', true, () => spinTo(Math.floor(Math.random() * 37))); R.spin.style.flex = '1.4';
-    for (const b of [R.clear, R.again]) b.style.fontSize = '14px';
-    const modeRow = el('div', 'btnrow'); modeRow.style.marginTop = '8px'; felt.appendChild(modeRow);
-    R.mode = el('button', 'btn felt-btn', 'Chips entfernen: aus'); R.mode.style.height = '36px'; R.mode.style.fontSize = '13px';
-    R.mode.onclick = () => { removeMode = !removeMode; R.mode.textContent = 'Chips entfernen: ' + (removeMode ? 'an' : 'aus'); R.mode.style.background = removeMode ? '#A3101C' : ''; };
-    modeRow.appendChild(R.mode);
-    // Setzfeld (hochkant wie vom Spieler aus gesehen)
-    const board = el('div'); board.id = 'roBoard'; felt.appendChild(board);
-    const BW = Math.min(360, (felt.clientWidth || 340) - 20);
-    const OC = 34, GX = 72, CW = (BW - GX) / 3, RH = 40, GY = 42;
-    board.style.width = BW + 'px'; board.style.height = (GY + 12 * RH + 40) + 'px';
+    R.ov.onclick = () => { if (!roSpinning) hideWheel(); };
+    if (roSpinning) R.ov.style.display = 'flex';
+    // Setzfeld an den freien Platz anpassen
+    const board = el('div'); board.id = 'roBoard'; wrap.appendChild(board);
+    const BW = Math.min(380, wrap.clientWidth - 12), BH = wrap.clientHeight - 6;
+    const OC = 30, GX = 2 * OC + 4, CW = (BW - GX) / 3, ZH = 34, CBH = 30;
+    const RH = Math.max(26, Math.min(40, (BH - ZH - CBH - 4) / 12)), GY = ZH;
+    const SP = Math.round(Math.max(16, Math.min(22, RH * 0.58)));
+    board.style.width = BW + 'px'; board.style.height = (GY + 12 * RH + CBH + 4) + 'px';
+    board.style.setProperty('--sp', SP + 'px'); board.style.fontSize = (RH >= 31 ? 15 : 13) + 'px';
+    R.chipCell = Math.round(Math.min(28, RH * 0.8)); R.chipSpot = Math.round(Math.min(22, RH * 0.64));
     for (const k in cells) delete cells[k]; for (const k in spots) delete spots[k];
     const cell = (key, text, x, y, w, h, bg, vert) => {
       const c = el('div', 'ro-cell' + (vert ? ' v' : ''), text);
@@ -302,7 +321,7 @@ const Casino = (() => {
     cell('n0', '0', GX, 0, 3 * CW, GY - 2, roBrush(0));
     for (let n = 1; n <= 36; n++) cell('n' + n, n, GX + (n - 1) % 3 * CW, GY + Math.floor((n - 1) / 3) * RH, CW, RH, roBrush(n));
     const dark = 'rgba(0,0,0,.22)';
-    for (let c = 1; c <= 3; c++) cell('c' + c, '2:1', GX + (c - 1) * CW, GY + 12 * RH + 2, CW, 36, dark);
+    for (let c = 1; c <= 3; c++) cell('c' + c, '2:1', GX + (c - 1) * CW, GY + 12 * RH + 4, CW, CBH, dark);
     for (let d = 1; d <= 3; d++) cell('d' + d, d + '. Dutzend', OC + 2, GY + (d - 1) * 4 * RH, OC, 4 * RH, dark, true);
     [['low', '1–18', dark], ['even', 'Gerade', dark], ['red', 'Rot', roBrush(1)], ['black', 'Schwarz', roBrush(2)], ['odd', 'Ungerade', dark], ['high', '19–36', dark]]
       .forEach((o, i) => cell(o[0], o[1], 0, GY + i * 2 * RH, OC, 2 * RH, o[2], true));
@@ -327,11 +346,11 @@ const Casino = (() => {
     for (let n = 1; n <= 3; n++) spot([0, n], 'Cheval', GX + (n - 1) * CW + CW / 2, GY);
     spot([0, 1, 2], 'Trio', GX + CW, GY); spot([0, 2, 3], 'Trio', GX + 2 * CW, GY); spot([0, 1, 2, 3], 'Die ersten Vier', GX, GY);
     R.chipLayer = el('div'); board.appendChild(R.chipLayer);
-    felt.appendChild(Object.assign(el('p', 'note', 'Tipp auf ein Feld, um einen Chip zu setzen. Punkte auf Linien und Kreuzungen: 2 Zahlen 17:1 · Ecke (4) 8:1 · am linken Rand 3 Zahlen 11:1, zwischen zwei Reihen 6 Zahlen 5:1 · Zahl 35:1 · Dutzend/Kolonne 2:1 · Rest 1:1. Die 0 schlägt alle Außenfelder.'),
-      { style: 'padding:0 12px 12px;font-size:12px;color:#B8D4C0' }));
     if (roLit) light(roLit);
   }
-  function flash(ns, s) {
+  let wheelHideT = 0;
+  function showWheel() { clearTimeout(wheelHideT); R.ov.style.display = 'flex'; R.ov.style.opacity = 1; R.ovMsg.textContent = 'Nichts geht mehr!'; R.ovMsg.style.color = '#F3E9C6'; R.ovSub.textContent = ''; }
+  function hideWheel() { clearTimeout(wheelHideT); if (!R.ov) return; R.ov.style.opacity = 0; wheelHideT = setTimeout(() => { if (R.ov) R.ov.style.display = 'none'; }, 250); }  function flash(ns, s) {
     const hl = ns.map(n => cells['n' + n].el);
     s.classList.add('hl'); hl.forEach(e => e.classList.add('hl'));
     setTimeout(() => { s.classList.remove('hl'); hl.forEach(e => e.classList.remove('hl')); }, 450);
@@ -365,13 +384,13 @@ const Casino = (() => {
     R.chipLayer.innerHTML = '';
     for (const k in roBets) {
       const p = cells[k] || spots[k]; if (!p) continue;
-      const c = el('div', 'ro-chip', chipSvg(roBets[k], spots[k] ? 24 : 30));
-      c.style.left = (cells[k] && cells[k].w > 60 ? p.x + 22 : p.x) + 'px'; c.style.top = p.y + 'px';
+      const c = el('div', 'ro-chip', chipSvg(roBets[k], spots[k] ? R.chipSpot : R.chipCell));
+      c.style.left = (cells[k] && cells[k].w > 90 ? p.x + 30 : p.x) + 'px'; c.style.top = p.y + 'px';
       R.chipLayer.appendChild(c);
     }
     R.spin.disabled = roSpinning || sum <= 0; R.clear.disabled = roSpinning || sum <= 0; R.again.disabled = roSpinning || !Object.keys(roLast).length;
     R.spin.textContent = roSpinning ? 'Rollt …' : sum > 0 ? 'DREHEN (' + App.N(sum) + ')' : 'DREHEN';
-    R.hist.innerHTML = roHist.map(n => `<span style="background:${roBrush(n)}">${n}</span>`).join('');
+    R.hist.innerHTML = roHist.slice(0, 6).map(n => `<span style="background:${roBrush(n)}">${n}</span>`).join('');
   }
   const norm = a => ((a % 360) + 360) % 360;
   function placeBall(radius) { const a = (roWheelA + roBallRel) * Math.PI / 180; R.ball.setAttribute('cx', 112 + radius * Math.sin(a)); R.ball.setAttribute('cy', 112 - radius * Math.cos(a)); }
@@ -382,7 +401,7 @@ const Casino = (() => {
     roPending = payout(roBets, n); roLast = Object.assign({}, roBets); roSpinning = true;
     App.S.pending = { kind: 'ro', pay: roPending, sum }; App.save(); roCur = { n, sum };
     light(null); R.num.textContent = '?'; R.num.style.background = 'rgba(0,0,0,.5)';
-    rsay('Nichts geht mehr!', 'Einsatz: ' + App.N(sum), '#F3E9C6'); ui();
+    rsay('Nichts geht mehr!', 'Einsatz: ' + App.N(sum), '#F3E9C6'); ui(); showWheel();
     const D = 6.4, FALL = 5.0, w0 = roWheelA, dw = 330;
     const relEnd = ORDER.indexOf(n) * 360 / 37, A = norm(roBallRel - relEnd) + 360 * 8;
     const rel = t => { const q = 1 - Math.min(1, t / FALL); return relEnd + A * q * q; };
@@ -413,9 +432,11 @@ const Casino = (() => {
       R.disc.setAttribute('transform', `rotate(${roWheelA} 112 112)`); placeBall(88);
       R.num.textContent = n; R.num.style.background = roBrush(n);
       const what = n + (n === 0 ? ' (Null)' : RED.has(n) ? ' Rot' : ' Schwarz');
-      if (net > 0) { rsay('Gewonnen!  +' + App.N(net), what + ', ausgezahlt: ' + App.N(pay), '#FFE08A'); const r = R.num.getBoundingClientRect(); App.sheetBurst(r.left + r.width / 2, r.top + r.height / 2, Math.min(80, 14 + Math.floor(net / 4))); }
+      if (net > 0) { rsay('Gewonnen!  +' + App.N(net), what + ', ausgezahlt: ' + App.N(pay), '#FFE08A'); const r = R.disc.getBoundingClientRect(); App.sheetBurst(r.left + r.width / 2, r.top + r.height / 2, Math.min(80, 14 + Math.floor(net / 4))); }
       else if (net === 0) rsay('Einsatz zurück', what, '#FFFFFF');
       else rsay('Verloren  −' + App.N(-net), what + (pay > 0 ? ', ausgezahlt: ' + App.N(pay) : ''), '#FF9C9C');
+      R.ovMsg.textContent = R.msg.textContent; R.ovMsg.style.color = R.msg.style.color; R.ovSub.textContent = R.sub.textContent + '  ·  Tippen zum Schließen';
+      wheelHideT = setTimeout(hideWheel, net > 0 ? 3200 : 2200);
       light('n' + n);
     }
     ui();
