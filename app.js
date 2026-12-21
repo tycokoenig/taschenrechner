@@ -859,7 +859,7 @@ function openAch() {
 // Statistik
 function openStats() {
   openSheet('stats', 'Statistik', body => {
-    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 7';
+    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 8';
     const tiles = el('div', 'tiles'); body.appendChild(tiles);
     const tile = (v, l) => tiles.appendChild(el('div', 'tile', `<b>${v}</b><small>${l}</small>`));
     const calcs = stat('calcs'), wins = WIN_KINDS.reduce((s, k) => s + stat('k_' + k), 0), sp = stat('spint') / 10;
@@ -1037,24 +1037,26 @@ document.addEventListener('dblclick', e => e.preventDefault(), { passive: false 
 const App = { S, save, stat, inc, addStat, give, N, anim, openSheet, closeSheet, sheetInfo: t => sheetInfo.textContent = t, sheetBurst, updateCoins, queueToast,
   stake(n) { S.coins -= n; addStat('cas_bet', n); }, payout(n) { give(n); addStat('cas_win', n); } };
 
-// ---------- Unterer Rand auf dem iPhone ----------
-// iOS lässt Web-Apps vom Home-Bildschirm unten einen Streifen nicht bemalen (dort erscheint nur die Grundfarbe der Seite).
-// Wenn die App kürzer ist als der Bildschirm, liegt sie schon über dem Wisch-Strich: dann reicht ein kleiner Abstand unten,
-// und der Hintergrund läuft unten in die Grundfarbe aus, damit der Streifen nahtlos anschließt.
+// ---------- Ränder auf dem iPhone ----------
+// Die Höhe der App ergibt sich immer von selbst aus der sichtbaren Fläche (nie als feste Zahl, sonst kann unten etwas abgeschnitten werden).
+// Hier werden nur die Abstände angepasst:
+//  - unten: iOS lässt Web-Apps vom Home-Bildschirm unten einen Streifen nicht bemalen. Endet die sichtbare Fläche schon vor dem
+//    Wisch-Strich, reicht ein kleiner Abstand (sonst der übliche Abstand zum Wisch-Strich).
+//  - oben: iOS legt unter die Uhrzeit einen Weichzeichner, die Kopfzeile kommt darunter.
 function fixHeight() {
-  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-  const portrait = innerHeight >= innerWidth;
-  const short = standalone && portrait && screen.height - innerHeight > 20;
-  document.documentElement.style.setProperty('--full', innerHeight + 'px');
-  document.documentElement.style.setProperty('--padb', short ? '8px' : 'max(env(safe-area-inset-bottom), 10px)');
-  document.documentElement.classList.toggle('short', short);
-  // iOS legt oben unter die Uhrzeit einen Weichzeichner: die Kopfzeile kommt darunter, damit Schild und Münzen scharf bleiben
-  if (standalone) document.documentElement.style.setProperty('--padt', 'calc(env(safe-area-inset-top) + 26px)');
-  else document.documentElement.style.removeProperty('--padt');
+  const de = document.documentElement, standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const h = de.clientHeight, portrait = h >= de.clientWidth;
+  const short = standalone && portrait && screen.height - h > 20;
+  de.style.removeProperty('--full');
+  de.style.setProperty('--padb', short ? '8px' : 'max(env(safe-area-inset-bottom), 10px)');
+  de.classList.toggle('short', short);
+  if (standalone) de.style.setProperty('--padt', 'calc(env(safe-area-inset-top) + 26px)'); else de.style.removeProperty('--padt');
 }
 fixHeight();
 addEventListener('resize', () => { fixHeight(); updateLever(); fitDisplay(); });
 addEventListener('orientationchange', () => setTimeout(fixHeight, 300));
+addEventListener('load', fixHeight);
+for (const ms of [300, 1000, 2500]) setTimeout(() => { fixHeight(); updateLever(); fitDisplay(); }, ms);    // iOS meldet die Größe beim Start manchmal erst spät
 // ---------- Start ----------
 Sfx.on = S.sound;
 drawTools();
