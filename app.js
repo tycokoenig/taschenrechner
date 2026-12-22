@@ -859,7 +859,7 @@ function openAch() {
 // Statistik
 function openStats() {
   openSheet('stats', 'Statistik', body => {
-    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 8';
+    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 9';
     const tiles = el('div', 'tiles'); body.appendChild(tiles);
     const tile = (v, l) => tiles.appendChild(el('div', 'tile', `<b>${v}</b><small>${l}</small>`));
     const calcs = stat('calcs'), wins = WIN_KINDS.reduce((s, k) => s + stat('k_' + k), 0), sp = stat('spint') / 10;
@@ -1026,6 +1026,7 @@ $('#coinPill').addEventListener('click', openShop);
 $('#screen').addEventListener('click', () => { const t = valEl.textContent.replace(/−/g, '-'); if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => showHint('Kopiert'), () => { }); });
 function showHint(t) { const e = $('#toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 1300); }
 document.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey) { if (e.key === 'c' && !String(getSelection())) $('#screen').click(); return; }   // Cmd+C kopiert, andere Kurzbefehle (Zoom, Neu laden) bleiben frei
   if (sheet.classList.contains('open')) { if (e.key === 'Escape') closeSheet(); return; }
   const m = { Enter: '=', '=': '=', Escape: 'ac', Backspace: 'back', ',': '.', '.': '.', x: '*' }[e.key] || ('0123456789+-*/()%'.includes(e.key) ? e.key : null);
   if (!m) return; e.preventDefault();
@@ -1044,7 +1045,9 @@ const App = { S, save, stat, inc, addStat, give, N, anim, openSheet, closeSheet,
 //    Wisch-Strich, reicht ein kleiner Abstand (sonst der übliche Abstand zum Wisch-Strich).
 //  - oben: iOS legt unter die Uhrzeit einen Weichzeichner, die Kopfzeile kommt darunter.
 function fixHeight() {
-  const de = document.documentElement, standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const de = document.documentElement;
+  // nur Touch-Geräte: auf dem Mac gibt es weder Weichzeichner noch Streifen
+  const standalone = navigator.maxTouchPoints > 0 && (navigator.standalone === true || matchMedia('(display-mode: standalone)').matches);
   const h = de.clientHeight, portrait = h >= de.clientWidth;
   const short = standalone && portrait && screen.height - h > 20;
   de.style.removeProperty('--full');
