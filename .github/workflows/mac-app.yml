@@ -1,0 +1,28 @@
+name: Mac-App bauen
+on:
+  push:
+    branches: [main]
+    paths: ['mac/**', '.github/workflows/mac-app.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  mac:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Bauen und testen
+        run: bash mac/build.sh
+      - name: Testergebnisse sichern
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test
+          path: build/test
+      - name: Download bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view mac >/dev/null 2>&1 || gh release create mac --title "Taschenrechner fuer Mac" --notes "Zip laden, entpacken, Taschenrechner in den Ordner Programme ziehen." --target "$GITHUB_SHA"
+          gh release upload mac build/Taschenrechner-Mac.zip --clobber
