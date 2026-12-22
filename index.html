@@ -13,7 +13,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="desk.css?v=10">
 </head>
 <body>
 <div id="bg"><div id="decor"></div><div id="bgfx"></div></div>
@@ -30,6 +31,7 @@
     <button data-act="ach" aria-label="Erfolge und Themes"></button>
     <button data-act="stats" aria-label="Statistik"></button>
     <button data-act="hist" aria-label="Verlauf"></button>
+    <button data-act="pin" aria-label="Immer im Vordergrund"></button>
     <button data-act="sound" aria-label="Ton"></button>
   </nav>
 
@@ -57,6 +59,15 @@
   </main>
 </div>
 
+<aside id="side">
+  <div class="full">
+    <header><h3>Verlauf</h3><span id="histCount"></span><button id="histClr">Leeren</button><button id="histClose" title="Verlauf einklappen">›</button></header>
+    <div id="histList"></div>
+    <p id="helpText">Hebel ziehen (oder Enter drücken), um das Ergebnis zu erdrehen. Eintrag anklicken, um ein Ergebnis weiterzuverwenden. Tastatur: Ziffern, + − * / ( ) %, Esc, Rücktaste, Strg+C.</p>
+  </div>
+  <button id="histStrip" title="Verlauf ausklappen"><i>‹</i><span>Verlauf</span><b id="stripCount"></b></button>
+</aside>
+
 <div id="party">
   <div id="backdrop"></div>
   <div id="rays"></div>
@@ -70,10 +81,11 @@
 <!-- Fenster (Blätter, die von unten kommen) -->
 <div class="sheet" id="sheet"><div class="card"><div class="head"><h2></h2><span class="info"></span><button class="close" aria-label="Schließen">✕</button></div><div class="body"></div></div><canvas id="sheetFx"></canvas></div>
 
-<script src="sound.js?v=9"></script>
-<script src="skins.js?v=9"></script>
-<script src="app.js?v=9"></script>
-<script src="casino.js?v=9"></script>
+<script src="sound.js?v=10"></script>
+<script src="skins.js?v=10"></script>
+<script src="desk.js?v=10"></script>
+<script src="app.js?v=10"></script>
+<script src="casino.js?v=10"></script>
 <script>
 if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {}));
 </script>

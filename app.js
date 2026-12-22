@@ -160,6 +160,7 @@ const ICO = {
   ach: ['F:M5.5,2.5 L14.5,2.5 L14.5,7 C14.5,9.8 12.5,11.6 10,11.6 C7.5,11.6 5.5,9.8 5.5,7 Z', 'F:M9,11 L11,11 L11,14.5 L9,14.5 Z', 'F:M6,14.5 L14,14.5 L14.6,17.5 L5.4,17.5 Z', 'S:M5.5,4.2 L3.2,4.2 C3.2,7.2 4.4,8.6 6,8.8', 'S:M14.5,4.2 L16.8,4.2 C16.8,7.2 15.6,8.6 14,8.8'],
   stats: ['F:M3,17.5 L3,11 L6,11 L6,17.5 Z', 'F:M8.5,17.5 L8.5,4.5 L11.5,4.5 L11.5,17.5 Z', 'F:M14,17.5 L14,8 L17,8 L17,17.5 Z'],
   hist: ['S:M10,3 A7,7 0 1 1 3.4,7.6', 'S:M10,6.2 L10,10.4 L13,12.2', 'S:M1.6,4.6 L3.4,7.8 L6.6,6'],
+  pin: ['F:M7,2.5 L13,2.5 L12.2,8.2 L15,11 L5,11 L7.8,8.2 Z', 'S:M10,11 L10,18.2'],
   soundOn: ['F:M2.5,7.5 L6,7.5 L10.5,3.5 L10.5,16.5 L6,12.5 L2.5,12.5 Z', 'S:M13.2,7.2 Q15,10 13.2,12.8', 'S:M15.6,5 Q19,10 15.6,15'],
   soundOff: ['F:M2.5,7.5 L6,7.5 L10.5,3.5 L10.5,16.5 L6,12.5 L2.5,12.5 Z', 'S:M13.5,7.5 L18,12.5 M18,7.5 L13.5,12.5'],
 };
@@ -171,6 +172,7 @@ function drawTools() {
     const a = b.dataset.act, badge = b.querySelector('.badge');
     b.innerHTML = icon(a === 'sound' ? (S.sound ? ICO.soundOn : ICO.soundOff) : ICO[a]);
     if (badge) b.appendChild(badge);
+    b.title = a === 'sound' ? (S.sound ? 'Ton an (klicken zum Ausschalten)' : 'Ton aus (klicken zum Einschalten)') : b.getAttribute('aria-label');
   }
 }
 
@@ -319,6 +321,7 @@ function render() {
   const f = []; if (S.mem !== 0) f.push('M'); const o = openParens(); if (o > 0 && !done) f.push('( ' + o);
   $('#flags').textContent = f.join('    ');
   setGlow(!done && !err && (cur !== '' || toks.length > 0));
+  renderSide();
   fitDisplay();
 }
 function fitDisplay() {
@@ -436,6 +439,7 @@ let digitW = 0, digitH = 62;
 function measureDigits() {
   const cs = getComputedStyle(valEl), cv = document.createElement('canvas').getContext('2d');
   cv.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+  digitH = parseFloat(cs.lineHeight) || 62;
   digitW = 0; for (let d = 0; d < 10; d++) digitW = Math.max(digitW, cv.measureText(String(d)).width);
   return cv;
 }
@@ -636,8 +640,8 @@ function startParty(text, cfg) {
   title.textContent = cfg.title; num.textContent = text; sub.textContent = lastExpr;
   const r = document.documentElement.style;
   r.setProperty('--title-grad', `linear-gradient(${cfg.top},${cfg.mid} 45%,${cfg.bottom})`); r.setProperty('--pglow', cfg.glow); r.setProperty('--ray1', cfg.ray1);
-  title.style.fontSize = Math.min(52, (W - 20) / (cfg.title.length * 0.62)) + 'px';
-  num.style.fontSize = Math.min(84, (W - 30) / (text.length * 0.6)) + 'px';
+  title.style.fontSize = Math.min(isDesk() ? 78 : 52, (W - 20) / (cfg.title.length * 0.62)) + 'px';
+  num.style.fontSize = Math.min(isDesk() ? 120 : 84, (W - 30) / (text.length * 0.6)) + 'px';
   for (let i = 0; i < cfg.burst; i++) { const a = -Math.PI / 2 + (rand() * 2 - 1) * 1.25, sp = 450 + rand() * 750; fx.spawn(W / 2, H / 2, Math.cos(a) * sp, Math.sin(a) * sp, 1300, bitType(cfg, i), cfg.colors, cfg.symbol); }
   let lastT = 0, wave2 = false, wave3 = false, shrinkReady = false, fromScale = 1, toScale = 0.3, dx = 0, dy = 0, lastHue = -1;
   const shrinkAt = D - 0.9, mega = !!cfg.rainbow, app = $('#app'), rays = $('#rays');
@@ -750,7 +754,7 @@ let sheetClose = null, sheetName = '';
 const sheetFx = new Particles($('#sheetFx'));
 function openSheet(name, title, build, onClose) {
   if (sheetClose) { const f = sheetClose; sheetClose = null; f(); }
-  sheetName = name; sheet.querySelector('h2').textContent = title; sheetInfo.textContent = ''; sheetBody.innerHTML = ''; sheetBody.scrollTop = 0;
+  sheetName = name; sheet.dataset.name = name; sheet.querySelector('h2').textContent = title; sheetInfo.textContent = ''; sheetBody.innerHTML = ''; sheetBody.scrollTop = 0;
   sheet.classList.add('open'); sheetClose = onClose || null;
   build(sheetBody); updatePause();
 }
@@ -772,6 +776,7 @@ function sheetBurst(x, y, n) {
 }
 
 // Verlauf
+function useHist(v) { if (done || err) reset(); if (cur === '' && typeof last() === 'number') toks.pop(); cur = String(v); render(); }
 function openHist() {
   openSheet('hist', 'Verlauf', body => {
     sheetInfo.textContent = S.hist.length ? S.hist.length + ' Einträge' : '';
@@ -782,7 +787,7 @@ function openHist() {
     if (!S.hist.length) { body.appendChild(el('p', 'note', 'Noch keine Rechnungen. Tipp auf einen Eintrag, um das Ergebnis weiterzuverwenden.')); return; }
     for (const [ex, v] of S.hist) {
       const b = el('button', 'hist-item', `<small>${ex}</small><span>${fmt(v)}</span>`);
-      b.onclick = () => { if (done || err) reset(); if (cur === '' && typeof last() === 'number') toks.pop(); cur = String(v); closeSheet(); render(); };
+      b.onclick = () => { closeSheet(); useHist(v); };
       body.appendChild(b);
     }
   });
@@ -840,9 +845,11 @@ function openAch() {
     const grid = el('div', 'theme-grid'); body.appendChild(grid);
     for (const th of THEMES) {
       const free = themeFree(th), a = th.unlock && ACHS.find(x => x.id === th.unlock);
-      const card = el('button', 'theme-card' + (th.id === theme.id ? ' cur' : '') + (free ? '' : ' locked'));
-      card.appendChild(themePreview(th));
-      card.appendChild(el('div', 'lbl', `${free ? '' : '🔒 '}${th.name}<small>${th.id === theme.id ? 'Aktiv' : free ? 'Freigeschaltet' : 'Erfolg: ' + a.name}</small>`));
+      const act = th.id === theme.id;
+      const card = isDesk() ? deskThemeCard(th, act, act ? 'Aktiv' : free ? 'Auswählen' : 'Gesperrt: ' + a.name) : el('button', 'theme-card' + (act ? ' cur' : ''));
+      if (!free) card.classList.add('locked');
+      if (!isDesk()) card.appendChild(themePreview(th));
+      if (!isDesk()) card.appendChild(el('div', 'lbl', `${free ? '' : '🔒 '}${th.name}<small>${th.id === theme.id ? 'Aktiv' : free ? 'Freigeschaltet' : 'Erfolg: ' + a.name}</small>`));
       card.onclick = () => { if (!free) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); Sfx.play('buzz'); return; } applyTheme(th); openAch(); };
       grid.appendChild(card);
     }
@@ -859,7 +866,7 @@ function openAch() {
 // Statistik
 function openStats() {
   openSheet('stats', 'Statistik', body => {
-    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 9';
+    sheetInfo.textContent = 'seit ' + S.first.split('-').reverse().join('.') + '  ·  Version 10';
     const tiles = el('div', 'tiles'); body.appendChild(tiles);
     const tile = (v, l) => tiles.appendChild(el('div', 'tile', `<b>${v}</b><small>${l}</small>`));
     const calcs = stat('calcs'), wins = WIN_KINDS.reduce((s, k) => s + stat('k_' + k), 0), sp = stat('spint') / 10;
@@ -1019,6 +1026,7 @@ $('#tools').addEventListener('click', e => {
     case 'ach': openAch(); break;
     case 'stats': openStats(); break;
     case 'hist': openHist(); break;
+    case 'pin': webkit.messageHandlers.pin.postMessage(''); break;
     case 'sound': S.sound = !S.sound; Sfx.on = S.sound; save(); drawTools(); showHint(S.sound ? 'Ton an' : 'Ton aus'); break;
   }
 });
@@ -1027,7 +1035,7 @@ $('#screen').addEventListener('click', () => { const t = valEl.textContent.repla
 function showHint(t) { const e = $('#toast'); e.textContent = t; e.style.opacity = 1; clearTimeout(e._t); e._t = setTimeout(() => e.style.opacity = 0, 1300); }
 document.addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey) { if (e.key === 'c' && !String(getSelection())) $('#screen').click(); return; }   // Cmd+C kopiert, andere Kurzbefehle (Zoom, Neu laden) bleiben frei
-  if (sheet.classList.contains('open')) { if (e.key === 'Escape') closeSheet(); return; }
+  if (sheet.classList.contains('open')) { if (e.key === 'Escape') closeSheet(); else if (e.key === 'Enter') { e.preventDefault(); if (sheetName === 'wheel') spinWheel(); else if (sheetName === 'casino') Casino.enter(); else closeSheet(); } return; }
   const m = { Enter: '=', '=': '=', Escape: 'ac', Backspace: 'back', ',': '.', '.': '.', x: '*' }[e.key] || ('0123456789+-*/()%'.includes(e.key) ? e.key : null);
   if (!m) return; e.preventDefault();
   if (m === '=') pullLever(); else press(m);
@@ -1056,12 +1064,13 @@ function fixHeight() {
   if (standalone) de.style.setProperty('--padt', 'calc(env(safe-area-inset-top) + 26px)'); else de.style.removeProperty('--padt');
 }
 fixHeight();
-addEventListener('resize', () => { fixHeight(); updateLever(); fitDisplay(); });
+addEventListener('resize', () => { if (updateDesk()) { closeSheet(); sideShown = null; render(); } fixHeight(); updateLever(); fitDisplay(); });
 addEventListener('orientationchange', () => setTimeout(fixHeight, 300));
 addEventListener('load', fixHeight);
 for (const ms of [300, 1000, 2500]) setTimeout(() => { fixHeight(); updateLever(); fitDisplay(); }, ms);    // iOS meldet die Größe beim Start manchmal erst spät
 // ---------- Start ----------
 Sfx.on = S.sound;
+setupSide();
 drawTools();
 applyTheme(themeFree(THEMES.find(t => t.id === S.theme) || THEMES[0]) ? (THEMES.find(t => t.id === S.theme) || THEMES[0]) : THEMES[0]);
 if (!owns(S.knob) || !SKINS.some(s => s.id === S.knob)) { S.knob = 'standard'; renderKnob(); }

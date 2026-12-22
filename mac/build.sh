@@ -13,7 +13,7 @@ wait $P1; wait $P2; wait $P3
 lipo -create "$B/arm" "$B/intel" -output "$APP/Contents/MacOS/Taschenrechner"
 
 # Oberfläche und Symbol
-cp index.html style.css app.js casino.js skins.js sound.js manifest.webmanifest "$APP/Contents/Resources/www/"
+cp index.html style.css desk.css desk.js app.js casino.js skins.js sound.js manifest.webmanifest "$APP/Contents/Resources/www/"
 cp -R icons "$APP/Contents/Resources/www/"
 "$B/icon" icons/icon-512.png "$B/icon.iconset"
 iconutil -c icns "$B/icon.iconset" -o "$APP/Contents/Resources/AppIcon.icns"
@@ -45,7 +45,7 @@ lipo -archs "$APP/Contents/MacOS/Taschenrechner"
 "$APP/Contents/MacOS/Taschenrechner" --selftest "$B/test" | tee "$B/test/lauf2.txt"
 for f in lauf1 lauf2; do
   grep -q '"val":"48"' "$B/test/$f.txt"; grep -q '"fields":157' "$B/test/$f.txt"; grep -q '"skins":29' "$B/test/$f.txt"
-  grep -q '"spun":true' "$B/test/$f.txt"; grep -q 'clip=48' "$B/test/$f.txt"
+  grep -q '"spun":true' "$B/test/$f.txt"; grep -q 'clip=48 hebel=81 pin=ok' "$B/test/$f.txt"; grep -q '"wide":true' "$B/test/$f.txt"
 done
 grep -q '"before":0,' "$B/test/lauf1.txt"
 grep -q '"before":5,' "$B/test/lauf2.txt"

@@ -39,11 +39,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         conf.setURLSchemeHandler(files, forURLScheme: "rechner")
         conf.mediaTypesRequiringUserActionForPlayback = []
         conf.userContentController.add(self, name: "copy")
+        conf.userContentController.add(self, name: "pin")
         // Kopieren läuft über das Programm, weil die Web-Zwischenablage hier nicht verfügbar ist
         let shim = "Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:t=>{window.webkit.messageHandlers.copy.postMessage(String(t));return Promise.resolve();}}});"
         conf.userContentController.addUserScript(WKUserScript(source: shim, injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
-        let size = NSRect(x: 0, y: 0, width: 480, height: 820)
+        let size = NSRect(x: 0, y: 0, width: 844, height: 741)       // Innenmaß wie beim Windows-Programm
         web = WKWebView(frame: size, configuration: conf)
         web.navigationDelegate = self
         web.uiDelegate = self
@@ -53,11 +54,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window.title = "Taschenrechner"
         window.appearance = NSAppearance(named: .darkAqua)
         window.backgroundColor = NSColor(red: 0.12, green: 0.125, blue: 0.14, alpha: 1)
-        window.contentMinSize = NSSize(width: 380, height: 640)
+        window.contentMinSize = NSSize(width: 440, height: 640)
         window.isReleasedWhenClosed = false
         window.contentView = web
         window.center()
-        if testDir == nil { window.setFrameAutosaveName("Hauptfenster") }
+        if testDir == nil { window.setFrameAutosaveName("Rechnerfenster") }
         buildMenu()
         window.makeKeyAndOrderFront(nil)
         window.makeFirstResponder(web)
@@ -103,10 +104,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func setPin(_ on: Bool) {
         window.level = on ? .floating : .normal
         pinItem.state = on ? .on : .off
+        web.evaluateJavaScript("setPinned(\(on))", completionHandler: nil)
     }
 
     // ---------- Verbindung zur Oberfläche ----------
     func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "pin" { togglePin(); return }
         guard message.name == "copy", let text = message.body as? String else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
@@ -119,7 +122,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         a.beginSheetModal(for: window) { completionHandler($0 == .alertFirstButtonReturn) }
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
-    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { if testDir != nil { selftest() } }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        setPin(window.level == .floating)
+        if testDir != nil { selftest() }
+    }
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { if testDir != nil { fail("\(error)") } }
 
     // ---------- Selbsttest (nur mit --selftest <Ordner>, läuft beim Bauen) ----------
@@ -139,9 +145,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         document.querySelector('#screen').click();
         S.coins += 5; save();
         Casino.open(); await wait(400); document.querySelectorAll('.tabs .btn')[1].click(); await wait(400);
+        const wide = isDesk() && document.querySelectorAll('.dro .ro-wheel svg').length === 1;
         const fields = document.querySelectorAll('#roBoard .ro-cell, #roBoard .ro-spot').length;
-        closeSheet(); await wait(300);
-        return JSON.stringify({ before, val, fields, skins: SKINS.length, spun: stat('spint') > 0 });
+        await wait(0);
+        return JSON.stringify({ before, val, fields, wide, side: document.querySelectorAll('.side-item').length, skins: SKINS.length, spun: stat('spint') > 0 });
         """
         web.callAsyncJavaScript(js, arguments: [:], in: nil, in: .page) { result in
             switch result {
@@ -149,16 +156,45 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             case .success(let v):
                 let text = (v as? String) ?? "?"
                 let clip = NSPasteboard.general.string(forType: .string) ?? ""
-                self.web.takeSnapshot(with: nil) { img, _ in
-                    let dir = URL(fileURLWithPath: self.testDir!)
-                    if let tiff = img?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
-                        try? png.write(to: dir.appendingPathComponent("fenster.png"))
+                self.snapshot("casino.png") { self.leverTest { drag in
+                    self.snapshot("fenster.png") {
+                        print(text + " clip=" + clip + " hebel=" + drag + " pin=" + self.pinTest())
+                        fflush(stdout)
+                        // kurz warten, damit der Spielstand sicher auf der Platte ist
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { NSApp.terminate(nil) }
                     }
-                    print(text + " clip=" + clip)
-                    fflush(stdout)
-                    // kurz warten, damit der Spielstand sicher auf der Platte ist
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { NSApp.terminate(nil) }
-                }
+                } }
+            }
+        }
+    }
+    func pinTest() -> String {
+        togglePin(); let a = window.level == .floating
+        togglePin(); return a && window.level == .normal ? "ok" : "fehler"
+    }
+    func snapshot(_ name: String, _ then: @escaping () -> Void) {
+        web.takeSnapshot(with: nil) { img, _ in
+            if let tiff = img?.tiffRepresentation, let png = NSBitmapImageRep(data: tiff)?.representation(using: .png, properties: [:]) {
+                try? png.write(to: URL(fileURLWithPath: self.testDir!).appendingPathComponent(name))
+            }
+            then()
+        }
+    }
+    // zieht den Hebel mit echten Maus-Ereignissen nach unten: 9 × 9 muss 81 ergeben
+    func leverTest(_ then: @escaping (String) -> Void) {
+        let prep = "closeSheet(); press('ac'); press('ac'); for (const k of '9*9') press(k); const r = knobHost.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, yBot - yTop];"
+        web.callAsyncJavaScript(prep, arguments: [:], in: nil, in: .page) { res in
+            guard case .success(let v) = res, let n = v as? [Double], n.count == 3 else { return self.fail("Hebel nicht gefunden") }
+            let h = Double(self.web.bounds.height)
+            func send(_ type: NSEvent.EventType, _ dy: Double) {
+                let e = NSEvent.mouseEvent(with: type, location: NSPoint(x: n[0], y: h - n[1] - dy), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                           windowNumber: self.window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: type == .leftMouseUp ? 0 : 1)!
+                self.window.sendEvent(e)
+            }
+            send(.leftMouseDown, 0)
+            for i in 1...10 { DispatchQueue.main.asyncAfter(deadline: .now() + 0.05 * Double(i)) { send(.leftMouseDragged, n[2] * Double(i) / 10) } }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.7) { send(.leftMouseUp, n[2]) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+                self.web.evaluateJavaScript("document.querySelector('#val').textContent + (S.hist[0][0] === '9 × 9 =' ? '' : '?')") { v, _ in then((v as? String) ?? "-") }
             }
         }
     }

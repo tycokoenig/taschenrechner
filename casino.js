@@ -26,9 +26,10 @@ const Casino = (() => {
       tabs.append(tb, tr); body.appendChild(tabs);
       const page = el('div'); body.appendChild(page);
       const note = Object.assign(el('p', 'note', 'Nur Spielmünzen, kein echtes Geld.'), { style: 'text-align:center' }); body.appendChild(note);
-      const show = ro => { onRo = ro; note.style.display = ro ? 'none' : ''; tb.classList.toggle('on', !ro); tr.classList.toggle('on', ro); page.innerHTML = ''; (ro ? buildRoulette : buildBlackjack)(page); ui(); };
+      const show = ro => { onRo = ro; note.style.display = ro && !isDesk() ? 'none' : ''; tb.classList.toggle('on', !ro); tr.classList.toggle('on', ro); page.innerHTML = ''; (ro ? (isDesk() ? buildRouletteDesk : buildRoulette) : buildBlackjack)(page); ui(); };
       tb.onclick = () => { if (!busy()) show(false); };
       tr.onclick = () => { if (!busy()) show(true); };
+      if (isDesk()) tabs.appendChild(note);
       show(onRo);
     }, () => {
       App.anim.cancel('casino');
@@ -69,34 +70,48 @@ const Casino = (() => {
   let bjBet = 0, bjPhase = 0, bjVis = [], tbl = null, W = 340;
   const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'B', 'D', 'K'], SUITS = ['♠', '♥', '♦', '♣'];
   const RULES = 'Blackjack zahlt 3 zu 2  ·  Dealer steht bei 17';
-  const CW = 62, CH = 88, DY = 16, PY = 196;
+  // Maße: Handy (hochkant) und Computer (wie das Windows-Programm, Tisch 716 × 536)
+  const PHONE = { CW: 62, DY: 16, PY: 196, shoeX: () => W - 72, shoeY: 8, cx: [.42, .5, .27, .73], step: 30, step2: 22, span: 190, span2: 100, labX: 40, labY: 31, msg: '112px', msgH: '70px', bet: '300px', chips: '334px', chip: 46, btns: '406px', small: '15px', big: '27px' };
+  const DESK = { CW: 78, DY: 18, PY: 222, shoeX: () => 622, shoeY: 14, cx: [.5, .5, .28, .74], step: 38, step2: 30, span: 260, span2: 150, labX: 48, labY: 40, msg: '140px', msgH: '70px', bet: '352px', chips: '390px', chip: 52, btns: '466px', small: '17px', big: '32px' };
+  let M = PHONE;
   let E = {};
 
+  // Tisch in fester Größe, der als Ganzes in das Fenster eingepasst wird
+  function deskTable(page, h) {
+    const body = root.getBoundingClientRect(), k = Math.min(1, (body.width - 10) / 730, (body.bottom - page.getBoundingClientRect().top) / (h + 14));
+    const wrap = el('div', 'dtable-wrap'), felt = el('div', 'felt dtable');
+    wrap.style.width = 730 * k + 'px'; wrap.style.height = (h + 14) * k + 'px'; felt.style.transform = `scale(${k})`;
+    wrap.appendChild(felt); page.appendChild(wrap);
+    return felt;
+  }
+
   function buildBlackjack(page) {
-    const felt = el('div', 'felt'); page.appendChild(felt);
+    const desk = isDesk(); M = desk ? DESK : PHONE;
+    const felt = desk ? deskTable(page, 536) : el('div', 'felt'); if (!desk) page.appendChild(felt);
     tbl = el('div'); tbl.id = 'bjTable'; felt.appendChild(tbl);
-    W = felt.clientWidth - 12 || 340;
-    for (let i = 4; i >= 0; i--) { const b = cardEl(-1, false); b.style.left = (W - 72 + i * 2) + 'px'; b.style.top = (8 + i * 2) + 'px'; tbl.appendChild(b); }
-    E.msg = el('div', 'cas-msg'); Object.assign(E.msg.style, { position: 'absolute', left: 0, right: 0, top: '112px', height: '70px' }); tbl.appendChild(E.msg);
+    W = desk ? 716 : felt.clientWidth - 12 || 340;
+    for (let i = 4; i >= 0; i--) { const b = cardEl(-1, false); b.style.left = (M.shoeX() + i * 2) + 'px'; b.style.top = (M.shoeY + i * 2) + 'px'; tbl.appendChild(b); }
+    E.msg = el('div', 'cas-msg'); Object.assign(E.msg.style, { position: 'absolute', left: 0, right: 0, top: M.msg, height: M.msgH }); tbl.appendChild(E.msg);
     E.labs = [0, 1, 2].map(() => { const l = el('div', 'bj-lab'); tbl.appendChild(l); return l; });
-    E.bet = el('div'); Object.assign(E.bet.style, { position: 'absolute', left: 0, right: 0, top: '300px', textAlign: 'center', fontSize: '18px', fontWeight: 800, color: '#FFE7A3' }); tbl.appendChild(E.bet);
-    E.chips = chipRow(-1, v => addBet(v), 46); Object.assign(E.chips.style, { position: 'absolute', left: 0, right: 0, top: '334px' }); tbl.appendChild(E.chips);
+    E.bet = el('div'); Object.assign(E.bet.style, { position: 'absolute', left: 0, right: 0, top: M.bet, textAlign: 'center', fontSize: '18px', fontWeight: 800, color: '#FFE7A3' }); tbl.appendChild(E.bet);
+    E.chips = chipRow(-1, v => addBet(v), M.chip); Object.assign(E.chips.style, { position: 'absolute', left: 0, right: 0, top: M.chips }); tbl.appendChild(E.chips);
     const btn = (t, gold, f) => { const b = el('button', 'btn ' + (gold ? 'gold' : 'felt-btn'), t); b.onclick = f; return b; };
     E.betBtns = el('div', 'btnrow'); E.playBtns = el('div', 'btnrow');
-    for (const r of [E.betBtns, E.playBtns]) { Object.assign(r.style, { position: 'absolute', left: 0, right: 0, top: '406px' }); tbl.appendChild(r); }
+    for (const r of [E.betBtns, E.playBtns]) { Object.assign(r.style, { position: 'absolute', left: 0, right: 0, top: M.btns }); tbl.appendChild(r); }
     E.clear = btn('Löschen', false, () => { if (bjPhase === 0) { bjBet = 0; ui(); } });
     E.all = btn('Alles', false, () => { if (bjPhase === 0) { bjBet = Math.min(App.S.coins, TABLE_MAX); ui(); } });
     E.deal = btn('GEBEN', true, deal); E.deal.style.flex = '1.5';
     E.betBtns.append(E.clear, E.all, E.deal);
     E.hit = btn('Karte', true, hit); E.stand = btn('Halten', false, stand); E.dbl = btn('Verdoppeln', false, dbl); E.spl = btn('Teilen', false, splitHand);
     for (const b of [E.hit, E.stand, E.dbl, E.spl]) { b.style.fontSize = '14px'; E.playBtns.appendChild(b); }
+    if (desk) for (const [b, w] of [[E.clear, 120], [E.all, 120], [E.deal, 190], [E.hit, 140], [E.stand, 140], [E.dbl, 140], [E.spl, 140]]) { b.style.width = w + 'px'; b.style.flex = 'none'; b.style.fontSize = ''; }
     say(RULES, 0);
     // laufende Runde nach Fensterwechsel wieder zeigen
     if (bjVis.length) { const old = bjVis; bjVis = []; old.forEach((l, slot) => l.forEach(c => { const cv = addCard(slot, c.card, c.up); cv.landed = true; })); for (let s = 0; s < bjVis.length; s++) layout(s, 0.01, null); }
   }
   function say(text, style) {
     E.msg.textContent = text;
-    Object.assign(E.msg.style, { fontSize: style === 0 ? '15px' : '27px', fontWeight: style === 0 ? 600 : 900,
+    Object.assign(E.msg.style, { fontSize: style === 0 ? M.small : M.big, fontWeight: style === 0 ? 600 : 900,
       color: style === 1 ? '#FFE08A' : style === 2 ? '#FF9C9C' : style === 3 ? '#fff' : 'rgba(243,233,198,.56)' });
   }
   function cardEl(card, up) {
@@ -111,19 +126,19 @@ const Casino = (() => {
   }
   function addCard(slot, card, up) {
     while (bjVis.length <= slot) bjVis.push([]);
-    const cv = { card, up, x: W - 72, y: 8, landed: false, el: cardEl(card, up) };
+    const cv = { card, up, x: M.shoeX(), y: M.shoeY, landed: false, el: cardEl(card, up) };
     cv.el.style.left = cv.x + 'px'; cv.el.style.top = cv.y + 'px';
     tbl.appendChild(cv.el); bjVis[slot].push(cv);
     return cv;
   }
   function targetX(slot, k) {
     const n = bjVis[slot].length, two = bj.hands.length > 1;
-    const cx = slot === 0 ? W * 0.42 : !two ? W / 2 : slot === 1 ? W * 0.27 : W * 0.73;      // Dealer etwas links, damit der Kartenschlitten frei bleibt
-    const step = n <= 1 ? 0 : Math.min(slot > 0 && two ? 22 : 30, (slot > 0 && two ? 100 : 190) / (n - 1));
-    return cx - (CW + step * (n - 1)) / 2 + k * step;
+    const cx = W * (slot === 0 ? M.cx[0] : !two ? M.cx[1] : M.cx[slot + 1]);
+    const step = n <= 1 ? 0 : Math.min(slot > 0 && two ? M.step2 : M.step, (slot > 0 && two ? M.span2 : M.span) / (n - 1));
+    return cx - (M.CW + step * (n - 1)) / 2 + k * step;
   }
   function layout(slot, dur, then) {
-    const list = bjVis[slot].slice(), from = list.map(c => [c.x, c.y]), to = list.map((c, k) => [targetX(slot, k), slot === 0 ? DY : PY]);
+    const list = bjVis[slot].slice(), from = list.map(c => [c.x, c.y]), to = list.map((c, k) => [targetX(slot, k), slot === 0 ? M.DY : M.PY]);
     list.forEach((c, k) => c.el.style.zIndex = 10 + k);
     App.anim.add(dur, u => {
       const e = 1 - (1 - u) ** 3;
@@ -147,7 +162,7 @@ const Casino = (() => {
       lab.textContent = v;
       lab.style.borderColor = act ? '#FFD36B' : 'rgba(255,255,255,.25)';
       lab.style.background = v > 21 ? 'rgba(163,16,28,.88)' : act ? 'rgba(128,90,16,.88)' : 'rgba(0,0,0,.75)';
-      lab.style.left = Math.max(2, Math.min(...bjVis[i].map(c => c.x)) - 40) + 'px'; lab.style.top = ((i === 0 ? DY : PY) + 31) + 'px';
+      lab.style.left = Math.max(2, Math.min(...bjVis[i].map(c => c.x)) - M.labX) + 'px'; lab.style.top = ((i === 0 ? M.DY : M.PY) + M.labY) + 'px';
     }
   }
   function enable(b, on) { b.disabled = !on; }
@@ -286,20 +301,8 @@ const Casino = (() => {
     // Kessel (Großansicht beim Drehen)
     R.ov = el('div', 'ro-ov ro-wheelov'); felt.appendChild(R.ov);
     Object.assign(R.ov.style, { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 20, display: 'none', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' });
-    const RR = 112, half = Math.PI / 37; let segs = '';
-    for (let i = 0; i < 37; i++) {
-      const a = i * 2 * Math.PI / 37;
-      segs += `<path d="M${RR},${RR} L${RR + RR * Math.sin(a - half)},${RR - RR * Math.cos(a - half)} A${RR},${RR} 0 0 1 ${RR + RR * Math.sin(a + half)},${RR - RR * Math.cos(a + half)} Z" fill="${roBrush(ORDER[i])}" stroke="#C8A04A" stroke-width=".8"/>`
-        + `<text transform="rotate(${i * 360 / 37} ${RR} ${RR})" x="${RR}" y="10" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="-apple-system,Arial">${ORDER[i]}</text>`;
-    }
-    R.ov.innerHTML = `<div class="ro-wheel"><svg viewBox="-14 -14 252 252"><defs>
-      <linearGradient id="rwood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A5428"/><stop offset=".25" stop-color="#B97A3E"/><stop offset=".5" stop-color="#6A3A17"/><stop offset=".75" stop-color="#A86B35"/><stop offset="1" stop-color="#4E2A10"/></linearGradient>
-      <linearGradient id="rgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6C4"/><stop offset=".25" stop-color="#E9C55B"/><stop offset=".5" stop-color="#B8861B"/><stop offset=".75" stop-color="#F6DC8A"/><stop offset="1" stop-color="#8C6412"/></linearGradient>
-      <radialGradient id="rcone" cx=".42" cy=".38" r=".68" fx=".35" fy=".3"><stop offset="0" stop-color="#A8713C"/><stop offset=".55" stop-color="#6A3A17"/><stop offset="1" stop-color="#2E1808"/></radialGradient>
-      <radialGradient id="rball" cx=".42" cy=".38" r=".68" fx=".35" fy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#F0F0F4"/><stop offset="1" stop-color="#8A8C96"/></radialGradient></defs>
-      <circle cx="${RR}" cy="${RR}" r="126" fill="url(#rwood)" stroke="#2E1808" stroke-width="2"/><circle cx="${RR}" cy="${RR}" r="${RR + 3}" fill="url(#rgold)"/>
-      <g id="roDisc">${segs}<circle cx="${RR}" cy="${RR}" r="66" fill="url(#rcone)" stroke="#E9C55B" stroke-width="2"/><path d="M112,66 L112,158 M66,112 L158,112" stroke="url(#rgold)" stroke-width="5" stroke-linecap="round"/><circle cx="${RR}" cy="${RR}" r="17" fill="url(#rgold)" stroke="#8C6412" stroke-width="1.5"/></g>
-      <circle id="roBall" r="6" fill="url(#rball)" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))"/></svg></div><div class="ro-ovmsg"></div><div class="ro-ovsub"></div>`;
+    const RR = 112;
+    R.ov.innerHTML = '<div class="ro-wheel">' + wheelSvg() + '</div><div class="ro-ovmsg"></div><div class="ro-ovsub"></div>';
     R.disc = R.ov.querySelector('#roDisc'); R.ball = R.ov.querySelector('#roBall'); R.ovMsg = R.ov.querySelector('.ro-ovmsg'); R.ovSub = R.ov.querySelector('.ro-ovsub');
     R.disc.setAttribute('transform', `rotate(${roWheelA} ${RR} ${RR})`); placeBall(88);
     R.ov.onclick = () => { if (!roSpinning) hideWheel(); };
@@ -350,10 +353,81 @@ const Casino = (() => {
     R.chipLayer = el('div'); board.appendChild(R.chipLayer);
     if (roLit) light(roLit);
   }
-  // sofort beim Berühren auslösen; jede Berührung zählt genau einmal
+  function wheelSvg() {
+    const RR = 112, half = Math.PI / 37; let segs = '';
+    for (let i = 0; i < 37; i++) {
+      const a = i * 2 * Math.PI / 37;
+      segs += `<path d="M${RR},${RR} L${RR + RR * Math.sin(a - half)},${RR - RR * Math.cos(a - half)} A${RR},${RR} 0 0 1 ${RR + RR * Math.sin(a + half)},${RR - RR * Math.cos(a + half)} Z" fill="${roBrush(ORDER[i])}" stroke="#C8A04A" stroke-width=".8"/>`
+        + `<text transform="rotate(${i * 360 / 37} ${RR} ${RR})" x="${RR}" y="10" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="-apple-system,Arial">${ORDER[i]}</text>`;
+    }
+    return `<svg viewBox="-14 -14 252 252"><defs>
+      <linearGradient id="rwood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8A5428"/><stop offset=".25" stop-color="#B97A3E"/><stop offset=".5" stop-color="#6A3A17"/><stop offset=".75" stop-color="#A86B35"/><stop offset="1" stop-color="#4E2A10"/></linearGradient>
+      <linearGradient id="rgold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6C4"/><stop offset=".25" stop-color="#E9C55B"/><stop offset=".5" stop-color="#B8861B"/><stop offset=".75" stop-color="#F6DC8A"/><stop offset="1" stop-color="#8C6412"/></linearGradient>
+      <radialGradient id="rcone" cx=".42" cy=".38" r=".68" fx=".35" fy=".3"><stop offset="0" stop-color="#A8713C"/><stop offset=".55" stop-color="#6A3A17"/><stop offset="1" stop-color="#2E1808"/></radialGradient>
+      <radialGradient id="rball" cx=".42" cy=".38" r=".68" fx=".35" fy=".3"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#F0F0F4"/><stop offset="1" stop-color="#8A8C96"/></radialGradient></defs>
+      <circle cx="${RR}" cy="${RR}" r="126" fill="url(#rwood)" stroke="#2E1808" stroke-width="2"/><circle cx="${RR}" cy="${RR}" r="${RR + 3}" fill="url(#rgold)"/>
+      <g id="roDisc">${segs}<circle cx="${RR}" cy="${RR}" r="66" fill="url(#rcone)" stroke="#E9C55B" stroke-width="2"/><path d="M112,66 L112,158 M66,112 L158,112" stroke="url(#rgold)" stroke-width="5" stroke-linecap="round"/><circle cx="${RR}" cy="${RR}" r="17" fill="url(#rgold)" stroke="#8C6412" stroke-width="1.5"/></g>
+      <circle id="roBall" r="6" fill="url(#rball)" style="filter:drop-shadow(0 1px 2px rgba(0,0,0,.8))"/></svg>`;
+  }
+  // Roulette am Computer: Aufbau wie im Windows-Programm (Kessel links, Setzfeld quer darunter, alles gleichzeitig sichtbar)
+  function buildRouletteDesk(page) {
+    const t = el('div', 'dro'); deskTable(page, 546).appendChild(t);
+    R.ov = R.ovMsg = R.ovSub = null; removeMode = false;
+    const wheel = el('div', 'ro-wheel', wheelSvg()); t.appendChild(wheel);
+    R.disc = wheel.querySelector('#roDisc'); R.ball = wheel.querySelector('#roBall');
+    R.disc.setAttribute('transform', `rotate(${roWheelA} 112 112)`); placeBall(88);
+    R.num = el('div', 'ro-num', roHist.length ? roHist[0] : '?'); if (roHist.length) R.num.style.background = roBrush(roHist[0]);
+    R.msg = el('div', 'ro-msg', 'Platziere deine Chips!'); R.sub = el('div', 'ro-sub'); R.hist = el('div', 'ro-hist');
+    R.chips = chipRow(roChip, (v, b, row) => { roChip = v; Sfx.play('chip'); for (const x of row.children) x.classList.toggle('on', x === b); }, 52);
+    const row = el('div', 'btnrow'); t.append(R.num, R.msg, R.sub, R.hist, R.chips, row);
+    const btn = (x, w, gold, f) => { const b = el('button', 'btn ' + (gold ? 'gold' : 'felt-btn'), x); b.style.width = w + 'px'; b.onclick = f; row.appendChild(b); return b; };
+    R.clear = btn('Löschen', 108, false, () => { if (!roSpinning) { roBets = {}; ui(); } });
+    R.again = btn('Wiederholen', 130, false, again); R.again.style.padding = 0; R.again.title = 'Die Einsätze vom letzten Dreh noch einmal setzen';
+    R.spin = btn('DREHEN', 166, true, () => spinTo(Math.floor(Math.random() * 37)));
+    const board = el('div'); board.id = 'roBoard'; t.appendChild(board);
+    for (const k in cells) delete cells[k]; for (const k in spots) delete spots[k];
+    R.chipCell = 34; R.chipSpot = 24;
+    const clear = key => e => { e.preventDefault(); if (!roSpinning && roBets[key]) { delete roBets[key]; ui(); } };
+    const cell = (key, text, x, y, w, h, bg, out) => {
+      const c = el('div', 'ro-cell' + (out ? ' out' : ''), text);
+      Object.assign(c.style, { left: x + 'px', top: y + 'px', width: w - 2 + 'px', height: h - 2 + 'px', background: bg });
+      tap(c, () => put(key, c)); c.oncontextmenu = clear(key); board.appendChild(c);
+      cells[key] = { el: c, x: x + w / 2 - 1, y: y + h / 2 - 1, w, chipX: w > 60 ? x + w - 2 - (w > 150 ? 27 : 17) : x + w / 2 - 1 };      // Chip neben die Schrift
+    };
+    const GX = 46, CW = 50, CH = 44, dark = 'rgba(0,0,0,.22)', bottom = 3 * CH;
+    cell('n0', '0', 0, 0, 44, 3 * CH, roBrush(0));
+    for (let n = 1; n <= 36; n++) cell('n' + n, n, GX + Math.floor((n - 1) / 3) * CW, (2 - (n - 1) % 3) * CH, CW, CH, roBrush(n));
+    for (let c = 1; c <= 3; c++) cell('c' + c, '2:1', GX + 12 * CW, (3 - c) * CH, 48, CH, dark, true);
+    for (let d = 1; d <= 3; d++) cell('d' + d, d + '. Dutzend', GX + (d - 1) * 4 * CW, bottom + 4, 4 * CW, 42, dark, true);
+    [['low', '1–18', dark], ['even', 'Gerade', dark], ['red', 'Rot', roBrush(1)], ['black', 'Schwarz', roBrush(2)], ['odd', 'Ungerade', dark], ['high', '19–36', dark]]
+      .forEach((o, i) => cell(o[0], o[1], GX + i * 2 * CW, bottom + 48, 2 * CW, 42, o[2], true));
+    const spot = (ns, name, x, y) => {
+      const key = 'g' + ns.join('-'), s = el('div', 'ro-spot', '<i></i>');
+      s.style.left = x + 'px'; s.style.top = y + 'px'; s.title = name + ': ' + ns.join(' · ') + '  (zahlt ' + pays(key) + ':1)';
+      tap(s, () => put(key, s)); s.oncontextmenu = clear(key);
+      const hl = on => { if (on && roSpinning) return; for (const n of ns) cells['n' + n].el.classList.toggle('hl', on); };
+      s.onpointerenter = () => hl(true); s.onpointerleave = () => hl(false);
+      board.appendChild(s); spots[key] = { el: s, x, y, name, ns };
+    };
+    const colX = n => GX + Math.floor((n - 1) / 3) * CW, rowY = n => (2 - (n - 1) % 3) * CH;
+    for (let n = 1; n <= 36; n++) {
+      if (n % 3 !== 0) spot([n, n + 1], 'Cheval', colX(n) + CW / 2, rowY(n));
+      if (n <= 33) spot([n, n + 3], 'Cheval', colX(n) + CW, rowY(n) + CH / 2);
+      if (n % 3 !== 0 && n <= 32) spot([n, n + 1, n + 3, n + 4], 'Carré', colX(n) + CW, rowY(n));
+    }
+    for (let s = 1; s <= 34; s += 3) {
+      spot([s, s + 1, s + 2], 'Transversale', colX(s) + CW / 2, bottom);
+      if (s <= 31) spot([s, s + 1, s + 2, s + 3, s + 4, s + 5], 'Sixain', colX(s) + CW, bottom);
+    }
+    for (let n = 1; n <= 3; n++) spot([0, n], 'Cheval', GX, rowY(n) + CH / 2);
+    spot([0, 1, 2], 'Trio', GX, 2 * CH); spot([0, 2, 3], 'Trio', GX, CH); spot([0, 1, 2, 3], 'Die ersten Vier', GX, bottom);
+    R.chipLayer = el('div'); board.appendChild(R.chipLayer);
+    t.appendChild(el('div', 'rules', 'Linksklick: setzen  ·  Rechtsklick: leeren  ·  Zahl 35:1  ·  Dutzend/Kolonne 2:1  ·  Rest 1:1\nAuf Linien und Kreuzungen: 2 Zahlen 17:1  ·  Ecke (4) 8:1  ·  unterer Rand: 3 Zahlen 11:1, zwischen zwei Reihen 6 Zahlen 5:1'));
+    if (roLit) light(roLit);
+  }  // sofort beim Berühren auslösen; jede Berührung zählt genau einmal
   function tap(elm, f) { elm.addEventListener('pointerdown', e => { if (e.button > 0) return; e.preventDefault(); e.stopPropagation(); Sfx.unlock(); f(); }); }
   let wheelHideT = 0;
-  function showWheel() { clearTimeout(wheelHideT); R.ov.style.display = 'flex'; R.ov.style.opacity = 1; R.ovMsg.textContent = 'Nichts geht mehr!'; R.ovMsg.style.color = '#F3E9C6'; R.ovSub.textContent = ''; }
+  function showWheel() { if (!R.ov) return; clearTimeout(wheelHideT); R.ov.style.display = 'flex'; R.ov.style.opacity = 1; R.ovMsg.textContent = 'Nichts geht mehr!'; R.ovMsg.style.color = '#F3E9C6'; R.ovSub.textContent = ''; }
   function hideWheel() { clearTimeout(wheelHideT); if (!R.ov) return; R.ov.style.opacity = 0; wheelHideT = setTimeout(() => { if (R.ov) R.ov.style.display = 'none'; }, 250); }  function flash(ns, s) {
     const hl = ns.map(n => cells['n' + n].el);
     s.classList.add('hl'); hl.forEach(e => e.classList.add('hl'));
@@ -389,12 +463,12 @@ const Casino = (() => {
     for (const k in roBets) {
       const p = cells[k] || spots[k]; if (!p) continue;
       const c = el('div', 'ro-chip', chipSvg(roBets[k], spots[k] ? R.chipSpot : R.chipCell));
-      c.style.left = (cells[k] && cells[k].w > 90 ? p.x + 30 : p.x) + 'px'; c.style.top = p.y + 'px';
+      c.style.left = (p.chipX || (cells[k] && cells[k].w > 90 ? p.x + 30 : p.x)) + 'px'; c.style.top = p.y + 'px';
       R.chipLayer.appendChild(c);
     }
     R.spin.disabled = roSpinning || sum <= 0; R.clear.disabled = roSpinning || sum <= 0; R.again.disabled = roSpinning || !Object.keys(roLast).length;
     R.spin.textContent = roSpinning ? 'Rollt …' : sum > 0 ? 'DREHEN (' + App.N(sum) + ')' : 'DREHEN';
-    R.hist.innerHTML = roHist.slice(0, 6).map(n => `<span style="background:${roBrush(n)}">${n}</span>`).join('');
+    R.hist.innerHTML = roHist.slice(0, isDesk() ? 13 : 6).map(n => `<span style="background:${roBrush(n)}">${n}</span>`).join('');
   }
   const norm = a => ((a % 360) + 360) % 360;
   function placeBall(radius) { const a = (roWheelA + roBallRel) * Math.PI / 180; R.ball.setAttribute('cx', 112 + radius * Math.sin(a)); R.ball.setAttribute('cy', 112 - radius * Math.cos(a)); }
@@ -430,7 +504,7 @@ const Casino = (() => {
     const pay = roPending, net = pay - sum; roPending = 0;
     App.payout(pay); App.S.pending = null;
     if (net > 0) App.inc('ro_wins');
-    roHist.unshift(n); if (roHist.length > 12) roHist.pop();
+    roHist.unshift(n); if (roHist.length > 13) roHist.pop();
     roBets = {}; App.save();
     if (R.num && document.body.contains(R.num)) {
       R.disc.setAttribute('transform', `rotate(${roWheelA} 112 112)`); placeBall(88);
@@ -439,8 +513,8 @@ const Casino = (() => {
       if (net > 0) { rsay('Gewonnen!  +' + App.N(net), what + ', ausgezahlt: ' + App.N(pay), '#FFE08A'); const r = R.disc.getBoundingClientRect(); App.sheetBurst(r.left + r.width / 2, r.top + r.height / 2, Math.min(80, 14 + Math.floor(net / 4))); }
       else if (net === 0) rsay('Einsatz zurück', what, '#FFFFFF');
       else rsay('Verloren  −' + App.N(-net), what + (pay > 0 ? ', ausgezahlt: ' + App.N(pay) : ''), '#FF9C9C');
-      R.ovMsg.textContent = R.msg.textContent; R.ovMsg.style.color = R.msg.style.color; R.ovSub.textContent = R.sub.textContent + '  ·  Tippen zum Schließen';
-      wheelHideT = setTimeout(hideWheel, net > 0 ? 3200 : 2200);
+      if (R.ov) { R.ovMsg.textContent = R.msg.textContent; R.ovMsg.style.color = R.msg.style.color; R.ovSub.textContent = R.sub.textContent + '  ·  Tippen zum Schließen';
+      wheelHideT = setTimeout(hideWheel, net > 0 ? 3200 : 2200); }
       light('n' + n);
     }
     ui();
@@ -457,5 +531,7 @@ const Casino = (() => {
   }
   settlePending();
 
-  return { open, payoutOf: payout, hit: hit_, pays, Round };
+  // Enter: geben bzw. drehen, wie im Windows-Programm
+  function enter() { if (onRo) spinTo(Math.floor(Math.random() * 37)); else deal(); }
+  return { open, enter, payoutOf: payout, hit: hit_, pays, Round };
 })();

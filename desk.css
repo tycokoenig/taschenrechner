@@ -1,0 +1,109 @@
+/* Computer-Ansicht: Maße wie im Windows-Programm. Alles gilt nur mit html.desk, das Handy bleibt unberührt. */
+#side, #tools [data-act=pin] { display: none; }
+html.desk { --side: 300px; }
+html.desk.side-closed { --side: 48px; }
+html.desk body { font-family: -apple-system, "SF Pro Display", "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif; }
+
+/* Gehäuse links */
+html.desk #app { left: 10px; top: 6px; bottom: 10px; right: calc(var(--side) + 8px); width: auto; max-width: 560px; height: auto; margin: 0 auto; transform: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: auto minmax(0, 1fr); padding: 8px 8px 10px 10px; border-radius: 30px;
+  border: var(--cab-w, 0px) solid transparent; background: var(--cab-bg, transparent) padding-box, var(--cab-border, transparent) border-box;
+  box-shadow: 0 0 34px -4px var(--cab-glow, transparent); transition: right .32s ease; }
+html.desk #top { display: contents; }
+html.desk #brandWrap { padding: 0 6px; margin-bottom: 10px; height: 34px; }
+html.desk #brand { font-size: 14px; }
+html.desk #brand.sign { font-size: 24px; }
+html.desk #coinPill { align-self: center; height: 26px; margin: 0 6px 10px 0; padding: 0 10px 0 5px; font-size: 14px; border-radius: 13px; background: rgba(0,0,0,.28); }
+html.desk #coinPill .coin-ic { width: 17px; height: 17px; }
+html.desk #tools { padding: 0 2px 0 0; margin-bottom: 10px; gap: 1px; }
+html.desk #tools button { width: 30px; height: 34px; border-radius: 10px; }
+html.desk #tools svg { width: 19px; height: 19px; }
+html.desk #tools [data-act=hist] { display: none; }
+html.desk.native #tools [data-act=pin] { display: grid; }
+html.desk .badge { top: -3px; right: -4px; min-width: 16px; height: 16px; font-size: 10px; }
+html.desk #cabinet { grid-column: 1 / -1; min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+  display: grid; grid-template-columns: minmax(0, 1fr) 76px; grid-template-rows: auto minmax(0, 1fr); }
+html.desk #bodyRow { display: contents; }
+html.desk #marquee { margin: 0 5px 12px; border-radius: 22px; padding: 9px 10px; }
+html.desk .bulbs { height: 9px; }
+html.desk #bulbsTop { margin-bottom: 8px; } html.desk #bulbsBot { margin-top: 8px; }
+html.desk #screen { height: 140px; border-radius: 15px; padding: 10px 18px; cursor: pointer; }
+html.desk #flags { left: 18px; top: 10px; } html.desk #toast { right: 18px; top: 10px; } html.desk #jack { top: 9px; }
+html.desk #expr { left: 18px; right: 18px; bottom: 82px; font-size: 17px; }
+html.desk #fitWrap { left: 18px; right: 18px; bottom: 8px; height: 72px; }
+html.desk #fit { height: 72px; }
+html.desk #val, html.desk #reels { font-size: 62px; line-height: 72px; }
+html.desk #reels, html.desk #reels > span { height: 72px; }
+html.desk #keys { grid-column: 1; grid-row: 2; margin: 5px; gap: 10px; grid-template-rows: .62fr repeat(6, 1fr); }
+html.desk .k { font-size: 23px; cursor: pointer; min-height: 0; }
+html.desk .k.fn { font-size: 21px; } html.desk .k.op { font-size: 28px; } html.desk .k.sm { font-size: 15px; border-radius: 16px; }
+html.desk #lever { grid-column: 2; grid-row: 1 / 3; width: 76px; cursor: grab; }
+
+/* Verlauf rechts */
+html.desk #side { display: block; position: fixed; top: 0; right: 0; bottom: 0; width: var(--side); overflow: hidden; background: var(--side-bg, #26272D); transition: width .32s ease; }
+#side .full { width: 300px; height: 100%; padding: 16px 10px 16px 20px; display: flex; flex-direction: column; transition: opacity .2s; }
+#side header { display: flex; align-items: center; margin: 0 8px 10px 0; }
+#side h3 { margin: 0; font-size: 22px; font-weight: 600; } #histCount { margin: 4px 0 0 8px; font-size: 14px; color: var(--ui-soft); flex: 1; }
+#histClr, #histClose { color: var(--ui); height: 34px; border-radius: 12px; font-size: 13px; } #histClr { width: 70px; } #histClose { width: 36px; font-size: 22px; margin-left: 4px; }
+#histClr:hover, #histClose:hover, .side-item:hover { background: rgba(255,255,255,.09); }
+#histList { flex: 1; min-height: 0; overflow-y: auto; padding-right: 6px;
+  -webkit-mask: linear-gradient(transparent, #000 2.5%, #000 97.5%, transparent); mask: linear-gradient(transparent, #000 2.5%, #000 97.5%, transparent); }
+#histList .empty { color: var(--ui); font-size: 14px; margin: 14px 2px; }
+.side-item { display: flex; justify-content: center; width: 100%; padding: 8px 10px; border-radius: 16px; margin-bottom: 4px; }
+.side-item > div { text-align: right; max-width: 100%; overflow-wrap: anywhere; }
+.side-item small { display: block; font-size: 13px; color: var(--ui); } .side-item span { font-size: 22px; font-weight: 500; }
+#helpText { margin: 10px 8px 0 0; font-size: 12px; line-height: 1.33; color: var(--ui-soft); }
+#histStrip { position: absolute; inset: 0; width: 48px; opacity: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; padding-top: 18px; transition: opacity .2s; }
+#histStrip:hover { background: rgba(255,255,255,.06); } #histStrip i { font-style: normal; font-size: 24px; line-height: 1; }
+#histStrip span { writing-mode: vertical-rl; margin-top: 12px; font-size: 14px; color: var(--ui); }
+#histStrip b { margin-top: 12px; min-width: 20px; height: 20px; line-height: 20px; border-radius: 10px; padding: 0 5px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 600; }
+html.side-closed #side .full { opacity: 0; pointer-events: none; } html.side-closed #histStrip { opacity: 1; pointer-events: auto; }
+html.desk ::-webkit-scrollbar { width: 12px; } html.desk ::-webkit-scrollbar-track { background: transparent; }
+html.desk ::-webkit-scrollbar-thumb { background: #4A4D57; border-radius: 6px; border: 3px solid transparent; background-clip: padding-box; }
+html.desk ::-webkit-scrollbar-thumb:hover { background: #FF7A3D; border-width: 2px; background-clip: padding-box; }
+
+/* Fenster: Karten in der Mitte */
+html.desk .sheet { background: rgba(0,0,0,.72); }
+html.desk .sheet .card { left: 24px; right: 24px; top: 24px; bottom: 24px; width: auto; max-width: 690px; margin: 0 auto; border-radius: 22px; padding: 16px 10px 16px 22px; animation: none;
+  box-shadow: 0 6px 40px rgba(0,0,0,.6); }
+html.desk .sheet[data-name=wheel] .card { max-width: 470px; } html.desk .sheet[data-name=ach] .card { max-width: 660px; } html.desk .sheet[data-name=casino] .card { max-width: 780px; }
+html.desk .sheet .head { padding: 0 8px 10px 0; } html.desk .sheet h2 { font-weight: 600; }
+html.desk .sheet .close { background: none; height: 36px; font-size: 16px; } html.desk .sheet .close:hover { background: rgba(255,255,255,.09); }
+html.desk .sheet .body { padding: 0 10px 0 0; min-height: 0; }
+html.desk .note { font-size: 12.5px; margin: 0; }
+html.desk #achToast { left: 50%; right: auto; width: max-content; max-width: 440px; margin: 0; top: 14px; translate: -50% 0; }
+html.desk .shop-grid { grid-template-columns: repeat(auto-fill, 142px); gap: 10px 9px; }
+html.desk .shop-card { border-radius: 14px; } html.desk .shop-card .btn { height: 34px; font-size: 13.5px; border-radius: 16px; }
+html.desk .shop-card b { font-size: 14.5px; font-weight: 600; } html.desk .shop-card small { font-size: 11.5px; }
+html.desk .tiles { grid-template-columns: repeat(3, 194px); gap: 10px; }
+html.desk .tile { min-height: 78px; padding: 10px 12px 10px 14px; border-radius: 12px; } html.desk .tile b { font-size: 24px; } html.desk .tile small { font-size: 12.5px; }
+html.desk .barrow { font-size: 13.5px; } html.desk .barrow span:first-child { width: 150px; } html.desk .barrow span:last-child { width: 70px; } html.desk .barrow .b { height: 12px; border-radius: 6px; }
+html.desk .theme-grid { grid-template-columns: repeat(auto-fill, 140px); gap: 10px; }
+.dtheme { min-height: 100px; border-radius: 14px; padding: 10px 10px 10px 12px; text-align: left; border: 1px solid transparent; } .dtheme.cur { border-width: 2.5px; }
+.dtheme.locked { opacity: .45; cursor: default; }
+.dtheme .ks { display: flex; gap: 5px; align-items: center; margin-bottom: 8px; } .dtheme .ks i { width: 22px; height: 22px; border-radius: 6px; } .dtheme .ks u { width: 10px; height: 10px; border-radius: 50%; margin-left: 3px; }
+.dtheme b { display: block; font-size: 15px; white-space: nowrap; width: max-content; } .dtheme small { font-size: 11.5px; color: #B0B3BC; }
+html.desk .ach { background: rgba(255,255,255,.055); border: 0; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; } html.desk .ach.done { background: rgba(255,255,255,.13); }
+html.desk .wheel-wrap svg { width: min(352px, calc(100vh - 340px)); }
+
+/* Casino im Querformat */
+html.desk .tabs { margin: 0 0 6px; align-items: center; } html.desk .tabs .btn { flex: none; width: 150px; height: 36px; font-size: 14px; border: 1px solid rgba(243,233,198,.25); }
+html.desk .tabs .note { margin-left: 8px; font-size: 12px; }
+.dtable-wrap { margin: 0 auto; }
+.dtable { width: 730px; border-width: 7px; transform-origin: 0 0; }
+.dtable #bjTable { width: 716px; height: 536px; }
+.dtable .card-el { width: 78px; height: 110px; } .dtable .card-el .face, .dtable .card-el .back { border-radius: 8px; }
+.dtable .card-el .face .c1, .dtable .card-el .face .c2 { font-size: 19px; } .dtable .card-el .face .c1 i, .dtable .card-el .face .c2 i { font-size: 14px; } .dtable .card-el .face .mid { font-size: 38px; }
+.dtable .bj-lab { min-width: 38px; height: 30px; border-radius: 15px; font-size: 16px; }
+.dtable .btnrow { padding: 0; gap: 8px; } .dtable .btnrow .btn { flex: none; height: 46px; border-radius: 16px; font-size: 16px; }
+.dtable .chiprow { gap: 4px; } .dtable .chiprow button { padding: 3px; }
+.dro { position: relative; width: 716px; height: 546px; } .dro > * { position: absolute; }
+.dro .ro-wheel { left: 8px; top: 4px; width: 252px; height: 252px; }
+.dro .ro-num { left: 284px; top: 16px; width: 76px; height: 76px; border-radius: 16px; font-size: 40px; }
+.dro .ro-msg { left: 374px; top: 18px; width: 336px; margin: 0; font-size: 24px; } .dro .ro-sub { left: 374px; top: 54px; width: 336px; margin: 0; font-size: 14px; }
+.dro .ro-hist { left: 284px; top: 106px; margin: 0; gap: 4px; flex-wrap: nowrap; } .dro .ro-hist span { width: 28px; height: 26px; font-size: 13px; border-radius: 6px; }
+.dro .chiprow { left: 280px; top: 142px; } .dro .btnrow { left: 282px; top: 212px; }
+.dro #roBoard { position: absolute; margin: 0; left: 10px; top: 278px; width: 696px; height: 222px; font-size: 18px; --sp: 18px; } .dro .ro-cell { cursor: pointer; } .dro .ro-spot { cursor: pointer; }
+.dro .ro-cell.out { font-size: 15px; } .dro .ro-cell:hover { opacity: .75; }
+.dro .ro-spot:hover { background: rgba(255,225,74,.78); } .dro .ro-spot:hover i { background: #3A2200; }
+.dro .rules { left: 10px; top: 504px; width: 696px; text-align: center; font-size: 11.5px; line-height: 1.33; color: #B8D4C0; white-space: pre-line; }
